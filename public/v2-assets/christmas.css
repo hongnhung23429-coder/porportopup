@@ -1,0 +1,136 @@
+/* PORPOR Christmas decorations. Pure CSS/SVG, no image files. Remove by deleting the loader at the end of v2.js. */
+.xm-snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:20}
+.xm-hat{position:absolute;left:-7px;top:-9px;width:30px;height:28px;pointer-events:none;transform:rotate(-14deg);filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+header .logo{position:relative}
+.xm-garland{position:absolute;left:0;right:0;top:100%;height:26px;pointer-events:none;overflow:hidden;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='26' viewBox='0 0 160 26'%3E%3Cpath d='M0 2 Q40 22 80 2 T160 2' fill='none' stroke='%232d6a4f' stroke-width='2.4'/%3E%3Cpath d='M0 2 Q40 22 80 2 T160 2' fill='none' stroke='%2352b788' stroke-width='1' stroke-dasharray='2 4'/%3E%3C/svg%3E") repeat-x 0 0/160px 26px}
+.xm-bulbs{position:absolute;inset:0;display:flex;justify-content:space-between;padding:0 6px}
+.xm-bulbs i{width:9px;height:12px;border-radius:50% 50% 55% 55%;margin-top:11px;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:xmTw 2.4s ease-in-out infinite;animation-delay:var(--d);position:relative}
+.xm-bulbs i:nth-child(odd){margin-top:15px}
+.xm-bulbs i:before{content:"";position:absolute;left:2px;top:-4px;width:5px;height:4px;background:#3b3b3b;border-radius:1px}
+@keyframes xmTw{0%,100%{opacity:1}50%{opacity:.35}}
+.xm-hill{position:absolute;left:0;right:0;top:-24px;height:26px;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='26' viewBox='0 0 240 26' preserveAspectRatio='none'%3E%3Cpath d='M0 26 V14 Q30 2 60 12 T120 10 T180 12 T240 14 V26Z' fill='%23ffffff'/%3E%3C/svg%3E") repeat-x bottom/240px 26px;opacity:.95}
+footer.foot{position:relative}
+.xm .grid .game{position:relative}
+
+.xm .sec h2:after{content:"";display:inline-block;width:22px;height:22px;margin-left:8px;vertical-align:-4px;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 18 C10 18 4 14 3 6 C10 6 15 10 16 18Z' fill='%2316a34a'/%3E%3Cpath d='M16 18 C22 18 28 14 29 6 C22 6 17 10 16 18Z' fill='%2315803d'/%3E%3Ccircle cx='12' cy='22' r='3.6' fill='%23e11d48'/%3E%3Ccircle cx='19' cy='23' r='3.6' fill='%23be123c'/%3E%3Ccircle cx='16' cy='18' r='3.2' fill='%23fb3b64'/%3E%3C/svg%3E") no-repeat center/contain}
+.xm-tog{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:35;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.4);background:#1e40af;color:#fff;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 16px rgba(13,31,122,.35)}
+.xm-tog svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round}
+.xm-tog[aria-pressed="false"]{opacity:.6}
+@media (prefers-reduced-motion:reduce){.xm-bulbs i{animation:none}}
+@media (max-width:560px){.xm-hat{width:24px;height:22px;left:-5px;top:-7px}.xm-bulbs i:nth-child(n+8){display:none}}
+
+/* v2: countdown bar */
+.xm-bar{position:relative;margin-bottom:22px;background:linear-gradient(90deg,#9f1239,#be123c 35%,#14532d 100%);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:2}
+.xm-in{max-width:1180px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.xm-tree{width:24px;height:28px;flex:none}
+.xm-ttl{font-size:15px;font-weight:700;letter-spacing:.02em;text-shadow:0 1px 2px rgba(0,0,0,.3)}
+.xm-cd{display:flex;gap:6px;align-items:center}
+.xm-u{display:flex;flex-direction:column;align-items:center;min-width:46px;padding:3px 6px;border-radius:8px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28)}
+.xm-u b{font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;font-weight:800}
+.xm-u small{font-size:9px;letter-spacing:.06em;text-transform:uppercase;opacity:.85}
+.xm-done{font-weight:800;font-size:15px;color:#fde68a}
+.xm-bar .xm-garland{top:100%;height:24px;z-index:1}
+@media (max-width:560px){.xm-in{gap:8px;padding:6px 12px}.xm-ttl{font-size:13px}.xm-u{min-width:40px}.xm-u b{font-size:15px}.xm-tree{display:none}}
+
+/* v3: richer look */
+.xm-bar{background:radial-gradient(120% 220% at 50% -60%,rgba(255,255,255,.22),transparent 55%),linear-gradient(100deg,#7f1029 0%,#be123c 30%,#9f1239 50%,#166534 78%,#14532d 100%);border-bottom:2px solid #fbbf24}
+.xm-bar:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.55;
+  background:radial-gradient(1.5px 1.5px at 8% 30%,#fff,transparent),radial-gradient(1.5px 1.5px at 22% 70%,#fde68a,transparent),radial-gradient(1.5px 1.5px at 37% 25%,#fff,transparent),radial-gradient(1.5px 1.5px at 61% 75%,#fff,transparent),radial-gradient(1.5px 1.5px at 77% 30%,#fde68a,transparent),radial-gradient(1.5px 1.5px at 92% 65%,#fff,transparent)}
+.xm-ttl{background:linear-gradient(180deg,#fff,#fde68a 70%,#fbbf24);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.4));font-size:17px;letter-spacing:.04em}
+.xm-star{width:12px;height:12px;background:#fde047;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);animation:xmTw 2s ease-in-out infinite}
+.xm-star+.xm-ttl+.xm-star{animation-delay:1s}
+.xm-l{animation:xmTw 1.6s ease-in-out infinite}.xm-l:nth-of-type(2n){animation-delay:.8s}
+.xm-tree{width:26px;height:30px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.xm-u{background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.08));border:1px solid rgba(253,224,71,.55);box-shadow:0 2px 6px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.35);min-width:50px}
+.xm-u b{color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.xm-u small{color:#fde68a}
+.xm-bulbs i.b{width:15px;height:15px;border-radius:50%;margin-top:14px;background:radial-gradient(circle at 35% 30%,#fff 0,var(--c) 28%,rgba(0,0,0,.35) 120%);box-shadow:0 2px 5px rgba(0,0,0,.35);animation:xmSw 3s ease-in-out infinite;animation-delay:var(--d);transform-origin:50% -12px}
+.xm-bulbs i.b:before{left:6px;top:-12px;width:2px;height:12px;background:#fbbf24;border-radius:0}
+@keyframes xmSw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.xm-scene{position:absolute;right:6%;top:-72px;width:min(300px,40%);height:60px;pointer-events:none}
+.xm-scene svg{width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgba(0,0,0,.25))}
+.xm-hill{background-size:240px 26px;filter:drop-shadow(0 -2px 3px rgba(255,255,255,.35))}
+header{border-bottom:2px solid #be123c}
+@media (max-width:560px){.xm-scene{width:56%;right:2%;top:-66px}.xm-ttl{font-size:14px}.xm-star{display:none}}
+@media (prefers-reduced-motion:reduce){.xm-star,.xm-l,.xm-bulbs i.b{animation:none}}
+
+/* v4: more trees, snow caps on cards, candy-cane titles */
+.xm-scene.l{right:auto;left:5%}
+.xm .grid .game:before{content:"";position:absolute;left:8px;right:8px;top:-5px;height:11px;pointer-events:none;z-index:1;border-radius:10px 10px 6px 6px;
+  background:radial-gradient(circle at 12% 100%,#fff 0 5px,transparent 5.5px),radial-gradient(circle at 38% 100%,#fff 0 6px,transparent 6.5px),radial-gradient(circle at 62% 100%,#fff 0 5px,transparent 5.5px),radial-gradient(circle at 88% 100%,#fff 0 6px,transparent 6.5px),linear-gradient(#fff,#fff) 0 0/100% 7px no-repeat;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.xm-tree-side{position:fixed;bottom:0;left:0;width:54px;pointer-events:none;z-index:21;opacity:.9}
+@media (max-width:560px){.xm-scene.l{left:2%;width:46%}.xm-scene{width:50%}}
+
+/* v5: continuous garland (SVG drawn to the real width, bulbs sit on the wire), no overlaps */
+.xm-bar .xm-garland{position:absolute;left:0;right:0;top:100%;height:34px;background:none;overflow:hidden;pointer-events:none}
+.xm-garland svg{display:block}
+.xm-garland i{position:absolute;width:9px;height:12px;margin-left:-4.5px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:xmTw 2.4s ease-in-out infinite;animation-delay:var(--d)}
+.xm-garland i:before{content:"";position:absolute;left:2px;top:-4px;width:5px;height:4px;background:#3b3b3b;border-radius:1px}
+.xm-garland i.b{width:15px;height:15px;margin-left:-7.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,var(--c) 28%,rgba(0,0,0,.35) 120%);box-shadow:0 2px 5px rgba(0,0,0,.35);animation:xmSw 3s ease-in-out infinite;animation-delay:var(--d);transform-origin:50% -10px}
+.xm-garland i.b:before{left:6.5px;top:-9px;width:2px;height:9px;background:#fbbf24;border-radius:0}
+.xm-bar{margin-bottom:30px}
+.xm .band{padding-bottom:52px}
+.xm-hill{top:-26px;height:28px}
+footer.foot{margin-top:-2px}
+@media (prefers-reduced-motion:reduce){.xm-garland i{animation:none}}
+.xm-hat{transform:rotate(-10deg);transform-origin:50% 100%;z-index:2}
+
+/* Santa sleigh */
+.xm-santa{position:fixed;left:0;top:132px;width:230px;pointer-events:none;z-index:22;transform:translateX(-120%);animation:xmFly 32s linear 2s infinite}
+.xm-santa svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
+.xm-bob{animation:xmBob 2.2s ease-in-out infinite}
+@keyframes xmFly{0%{transform:translateX(-120%)}44%{transform:translateX(calc(100vw + 20px))}100%{transform:translateX(calc(100vw + 20px))}}
+@keyframes xmBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-14px) rotate(1.5deg)}}
+.xm-lg{transform-box:fill-box;transform-origin:50% 0;animation:xmLegA .55s ease-in-out infinite}
+.xm-lg.b{animation-name:xmLegB}
+@keyframes xmLegA{0%,100%{transform:rotate(26deg)}50%{transform:rotate(-26deg)}}
+@keyframes xmLegB{0%,100%{transform:rotate(-26deg)}50%{transform:rotate(26deg)}}
+.xm-nose{animation:xmTw 1s ease-in-out infinite;filter:drop-shadow(0 0 4px #ef4444)}
+.xm-snd{bottom:calc(132px + env(safe-area-inset-bottom,0px));background:#9f1239}
+.xm-snd .xm-x{opacity:0}
+.xm-snd[aria-pressed="false"] .xm-x{opacity:1}
+.xm-snd[aria-pressed="false"]{opacity:.7}
+@media (max-width:560px){.xm-santa{width:150px;top:130px}}
+.xm-santa{will-change:transform;transform-origin:50% 50%}
+
+/* v6: extra touches */
+.xm .feat>*{position:relative}
+.xm .feat>*:before{content:"";position:absolute;left:10px;right:10px;top:-5px;height:11px;pointer-events:none;z-index:1;border-radius:10px 10px 6px 6px;
+  background:radial-gradient(circle at 14% 100%,#fff 0 5px,transparent 5.5px),radial-gradient(circle at 42% 100%,#fff 0 6px,transparent 6.5px),radial-gradient(circle at 70% 100%,#fff 0 5px,transparent 5.5px),radial-gradient(circle at 92% 100%,#fff 0 6px,transparent 6.5px),linear-gradient(#fff,#fff) 0 0/100% 7px no-repeat;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.xm-hang{position:absolute;top:0;width:22px;height:46px;pointer-events:none;z-index:1;transform-origin:50% 0;animation:xmSw 3.4s ease-in-out infinite}
+.xm-hang.l{left:3%}.xm-hang.r{right:3%;animation-delay:-1.4s}
+.xm-hang:before{content:"";position:absolute;left:10px;top:0;width:2px;height:22px;background:#fbbf24}
+.xm-hang:after{content:"";position:absolute;left:0;top:22px;width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0,#fde047 22%,#d97706 80%);box-shadow:0 2px 6px rgba(0,0,0,.4)}
+.xm-hang.r:after{background:radial-gradient(circle at 35% 30%,#fff 0,#7dd3fc 22%,#1d4ed8 85%)}
+@media (max-width:700px){.xm-hang{display:none}}
+.xm-toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:36;display:flex;align-items:center;gap:12px;max-width:calc(100vw - 32px);padding:12px 18px;border-radius:16px;color:#fff;cursor:pointer;
+  background:linear-gradient(135deg,#9f1239,#be123c 55%,#166534);border:1px solid rgba(253,224,71,.6);box-shadow:0 10px 30px rgba(0,0,0,.4);transform:translate(-50%,30px);opacity:0;transition:transform .4s cubic-bezier(.2,.8,.2,1),opacity .4s}
+.xm-toast.show{transform:translate(-50%,0);opacity:1}
+.xm-toast svg{width:28px;height:32px;flex:none}
+.xm-toast b{display:block;font-size:15px}.xm-toast span{font-size:12px;opacity:.9}
+@media (prefers-reduced-motion:reduce){.xm-hang{animation:none}.xm-toast{transition:none}}
+
+/* gifts dropped by Santa (parachutes) */
+.xm-gift{position:fixed;left:0;top:0;width:32px;pointer-events:none;z-index:21;will-change:transform,opacity;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.xm-gift svg{display:block;width:100%;height:auto}
+.xm-bob{will-change:transform}
+
+/* v7: side lights, shooting star, candy-cane underline, card glow */
+.xm-side{position:fixed;top:150px;bottom:90px;width:12px;z-index:19;pointer-events:none;display:none;flex-direction:column;justify-content:space-between;align-items:center}
+.xm-side.l{left:6px}.xm-side.r{right:6px}
+.xm-side:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;margin-left:-1px;background:linear-gradient(#14532d,#22c55e,#14532d);opacity:.8}
+.xm-side i{position:relative;width:8px;height:11px;border-radius:50% 50% 55% 55%;background:var(--c);box-shadow:0 0 9px 2px var(--c);animation:xmTw 2.4s ease-in-out infinite;animation-delay:var(--d)}
+@media (min-width:1280px){.xm-side{display:flex}}
+.xm-shoot{position:fixed;top:170px;left:0;width:90px;height:2px;pointer-events:none;z-index:19;opacity:0;background:linear-gradient(90deg,transparent,#fff);border-radius:2px;animation:xmShoot 11s ease-in 3s infinite}
+@keyframes xmShoot{0%{transform:translate(8vw,0) rotate(24deg);opacity:0}2%{opacity:1}9%{transform:translate(48vw,260px) rotate(24deg);opacity:0}100%{opacity:0}}
+.xm .sec h2{padding-bottom:7px;background:repeating-linear-gradient(135deg,#dc2626 0 6px,#fff 6px 12px) left bottom/64px 4px no-repeat;border-radius:2px}
+.xm .grid .game{transition:transform .25s,box-shadow .25s}
+.xm .grid .game:hover{box-shadow:0 0 0 2px #fde047,0 8px 22px rgba(253,224,71,.35);transform:translateY(-3px)}
+@media (prefers-reduced-motion:reduce){.xm-side i,.xm-shoot{animation:none}.xm-shoot{display:none}}
+/* full-bleed snow hill (footer is narrower than the screen on wide displays) */
+.xm-hill{left:50%;right:auto;width:100vw;margin-left:-50vw}
+body.xm{overflow-x:clip}

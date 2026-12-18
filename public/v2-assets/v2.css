@@ -838,3 +838,12 @@ html{font-synthesis:none}
   header .logo .wm { display: inline !important; font-size: 13px; }
   header .logo .mark, header img.mark { width: 34px !important; height: 34px !important; }
 }
+
+/* Closed (OFF) service on the homepage: greyed, not clickable, clear OFF badge */
+.game.off{cursor:not-allowed;opacity:.92}
+.game.off:hover{transform:none}
+.game.off .img img{filter:grayscale(1) brightness(.7)}
+.game.off .img{background:#334155}
+.game.off .off-badge{position:absolute;top:8px;right:8px;z-index:2;background:#ef4444;color:#fff;font-size:11px;font-weight:800;letter-spacing:.08em;padding:3px 9px;border-radius:999px;box-shadow:0 2px 8px rgba(239,68,68,.45)}
+.game.off .off-note{display:block;color:#fca5a5;font-size:11px;margin:-2px 0 4px}
+.game.off .buy.off-btn{background:#475569;color:#cbd5e1;cursor:not-allowed}

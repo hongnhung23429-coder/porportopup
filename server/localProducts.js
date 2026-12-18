@@ -316,7 +316,9 @@ function localCatalogAll() {
         hot: !!g.hot,
         // Honor Admin open/close
         open: g.open !== false,
-        showWhenOff: !!g.showWhenOff,
+        // A closed (OFF) service stays visible on the homepage as "OFF" unless the admin ticks "hide when closed".
+        hideWhenOff: !!g.hideWhenOff,
+        showWhenOff: g.open === false && !g.hideWhenOff,
         hue: Number(g.hue) || 210,
         mark: String(g.mark || "GC"),
         image: cleanImgUrl(g.image) || forcedImage(g) || defaultProductImage(g.id, g.name) || defaultById(g.id) || "",

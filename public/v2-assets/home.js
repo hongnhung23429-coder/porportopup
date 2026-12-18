@@ -101,6 +101,8 @@
     var list = games.filter(function (g) {
       return String(g.name || "").toLowerCase().indexOf(f) >= 0;
     });
+    // Open services first; closed (OFF) ones keep their place at the end
+    list = list.filter(function (g) { return g.open !== false; }).concat(list.filter(function (g) { return g.open === false; }));
     if (count) count.textContent = list.length + " games";
     if (!grid) return;
     grid.innerHTML =
@@ -108,6 +110,18 @@
         .map(function (g) {
           var from = minPrice(g),
             mark = E(String(g.name || "?").trim().charAt(0).toUpperCase());
+          if (g.open === false) {
+            return (
+              '<div class="game off" aria-disabled="true" title="សេវានេះបិទជាបណ្តោះអាសន្ន"><div class="img">' +
+              (g.image
+                ? '<img src="' + E(g.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">'
+                : "") +
+              mark +
+              '<span class="off-badge">OFF</span></div><p>' +
+              E(g.name) +
+              '</p><small class="off-note">បិទជាបណ្តោះអាសន្ន</small><span class="buy off-btn">មិនទាន់បើក</span></div>'
+            );
+          }
           return (
             '<a class="game" href="/game/' +
             encodeURIComponent(g.id) +

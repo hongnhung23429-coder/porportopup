@@ -640,13 +640,13 @@ function LocalServicesPanel() {
                       បើកលក់
                     </label>
                     {p.open === false ? (
-                      <label className="ad-check" title="ពេលបិទ វាលាក់ពី website។ ធីកនេះដើម្បីបង្ហាញជា OFF">
+                      <label className="ad-check" title="លំនាំដើម៖ ពេលបិទ វាបង្ហាញជា OFF នៅ homepage។ ធីកនេះដើម្បីលាក់ទាំងស្រុង">
                         <input
                           type="checkbox"
-                          checked={!!p.showWhenOff}
-                          onChange={(e) => updateAt(i, { showWhenOff: e.target.checked })}
+                          checked={!!p.hideWhenOff}
+                          onChange={(e) => updateAt(i, { hideWhenOff: e.target.checked })}
                         />
-                        បង្ហាញជា OFF
+                        លាក់ពី website
                       </label>
                     ) : null}
                     <button type="button" className={`ad-btn${(p.banners?.length || p.banner) ? " primary" : " soft"} sm`} onClick={() => setEditIdx(i)} title="កំណត់ banner">

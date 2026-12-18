@@ -842,7 +842,7 @@ const FOX_CFG = {
   games: "/api/admin/fox-games",
   balance: "/api/admin/fox/balance",
   select: "/api/admin/fox-selection",
-  errHint: "Fox API error — ពិនិត្យ FOX_TOPUP_UID / KEY / SECRET",
+  errHint: "Fox API error — ពិនិត្យ UID / API Key / API Secret ក្នុងកាតខាងក្រោម",
 };
 const B2G_CFG = {
   label: "Bay2Game",
@@ -850,7 +850,7 @@ const B2G_CFG = {
   games: "/api/admin/b2g-games",
   balance: "/api/admin/b2g/balance",
   select: "/api/admin/b2g-selection",
-  errHint: "Bay2Game API error — ពិនិត្យ BAY2GAME_API_KEY ក្នុង Render",
+  errHint: "Bay2Game API error — ពិនិត្យ API Key ក្នុងកាតខាងក្រោម",
   setup: true,
   envKey: "BAY2GAME_API_KEY",
 };
@@ -1018,6 +1018,112 @@ function AnajakKeyForm({ onSaved }) {
   );
 }
 
+
+/** Topup API credentials, filled right in Services (ENV on the host overrides these). */
+const TOPUP_API = {
+  khmer: {
+    title: "ភ្ជាប់ API Khmer TopUp",
+    fields: [{ key: "khmerTopupApiKey", label: "API Key", secret: true, ph: "ដាក់ API Key" }],
+    statusKeys: ["apiKey"],
+  },
+  fox: {
+    title: "ភ្ជាប់ API Fox Topup",
+    fields: [
+      { key: "foxUid", label: "UID (លេខ)", secret: false, ph: "12345" },
+      { key: "foxApiKey", label: "API Key", secret: true, ph: "ដាក់ API Key" },
+      { key: "foxApiSecret", label: "API Secret", secret: true, ph: "ដាក់ API Secret" },
+    ],
+    statusKeys: ["uid", "apiKey", "apiSecret"],
+  },
+  b2g: {
+    title: "ភ្ជាប់ API Bay2Game",
+    fields: [{ key: "bay2gameApiKey", label: "API Key", secret: true, ph: "ដាក់ API Key" }],
+    statusKeys: ["apiKey"],
+  },
+};
+
+function TopupApiCard({ provider, onSaved }) {
+  const def = TOPUP_API[provider];
+  const [f, setF] = useState({});
+  const [st, setSt] = useState(null);
+  const [msg, setMsg] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  function loadStatus() {
+    api("/api/admin/topup-api/status").then((r) => setSt(r?.[provider] || null)).catch(() => {});
+  }
+  useEffect(() => {
+    api("/api/admin/settings")
+      .then((x) => {
+        const o = {};
+        for (const fd of def.fields) o[fd.key] = x[fd.key] || "";
+        setF(o);
+      })
+      .catch(() => {});
+    loadStatus();
+  }, [provider]);
+
+  async function save() {
+    setBusy(true);
+    setMsg("");
+    try {
+      await api("/api/admin/settings", { method: "PUT", body: JSON.stringify(f) });
+      loadStatus();
+      let line = "✅ រក្សាទុករួច";
+      try {
+        const t = await api("/api/admin/topup-api/test", { method: "POST", body: JSON.stringify({ id: provider }) });
+        line = t.ok ? `✅ ភ្ជាប់បាន${t.balance != null ? ` · សមតុល្យ ${t.balance}` : ""}` : `⚠️ រក្សាទុករួច តែ Test បរាជ័យ: ${t.error || "error"}`;
+      } catch {
+        line = "⚠️ រក្សាទុករួច តែ Test ហៅមិនបាន";
+      }
+      setMsg(line);
+      if (typeof onSaved === "function") onSaved();
+    } catch (e) {
+      setMsg("❌ " + (e?.message || "រក្សាទុកមិនបាន") + (e?.status ? ` (${e.status})` : ""));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const ok = !!st?.ready;
+  const fromEnv = st && def.statusKeys.some((k) => st[k]?.source === "env");
+  return (
+    <section className="ad-card kz-card">
+      <div className="kz-head">
+        <span className="kz-ico" aria-hidden="true">🔗</span>
+        <div className="kz-title">
+          <h2>{def.title}</h2>
+          <p>បំពេញប្រអប់ខាងក្រោម រួចចុច «រក្សាទុក + Test»</p>
+        </div>
+        <span className={"kz-badge " + (ok ? "ok" : "warn")}>{ok ? "● ភ្ជាប់រួច" : "● មិនទាន់ដាក់"}</span>
+      </div>
+      <div className="kz-grid">
+        {def.fields.map((fd) => (
+          <label className="kz-field" key={fd.key}>
+            <span>{fd.label}</span>
+            <input
+              type={fd.secret ? "password" : "text"}
+              value={fd.secret && f[fd.key] === "••••••••" ? "" : f[fd.key] || ""}
+              onChange={(e) => setF({ ...f, [fd.key]: e.target.value })}
+              placeholder={fd.secret && f[fd.key] ? "•••••••• (ទុកទទេ = រក្សា key ចាស់)" : fd.ph}
+              autoComplete={fd.secret ? "new-password" : "off"}
+              inputMode={fd.key === "foxUid" ? "numeric" : undefined}
+            />
+          </label>
+        ))}
+      </div>
+      <div className="kz-foot">
+        <button type="button" className="kz-btn" disabled={busy} onClick={save}>
+          {busy ? "កំពុងដំណើរការ…" : "រក្សាទុក + Test"}
+        </button>
+        {msg ? <span className="kz-msg">{msg}</span> : null}
+      </div>
+      <p className="kz-note">
+        {fromEnv ? "⚠️ ENV នៅលើ host កំពុងប្រើ ហើយមានអាទិភាពជាងតម្លៃទីនេះ។" : "ENV នៅលើ host (បើមាន) មានអាទិភាពជាងតម្លៃទីនេះ។"}
+      </p>
+    </section>
+  );
+}
 
 function FoxPanel({ cfg = FOX_CFG } = {}) {
   const [games, setGames] = useState(null);
@@ -1196,6 +1302,9 @@ function FoxPanel({ cfg = FOX_CFG } = {}) {
       ) : null}
 
       {err && !(cfg.setup && /not set|not configured/i.test(err)) ? <p className="ad-error">{err}</p> : null}
+
+      {cfg === FOX_CFG ? <TopupApiCard provider="fox" onSaved={load} /> : null}
+      {cfg === B2G_CFG ? <TopupApiCard provider="b2g" onSaved={load} /> : null}
 
       <section className="ad-card ad-toolbar fox-bal-bar">
         <div className="ad-search grow">
@@ -1463,6 +1572,8 @@ export default function ServicesAdmin() {
       </PageHead>
 
       {err ? <p className="ad-error">{err}</p> : null}
+
+      <TopupApiCard provider="khmer" onSaved={load} />
 
       <section className="ad-card ad-toolbar">
         <div className="ad-search grow">

@@ -43,6 +43,7 @@ import * as liveChat from "./liveChat.js";
 import * as wallet from "./wallet.js";
 import * as khmerTopup from "./khmerTopup.js";
 import * as foxTopup from "./foxTopup.js";
+import { credSource, TOPUP_SECRET_FIELDS, TOPUP_PLAIN_FIELDS } from "./credentials.js";
 import * as mlbbLookup from "./mlbbLookup.js";
 import * as anajakTopup from "./anajakTopup.js";
 import * as bay2game from "./bay2game.js";
@@ -3104,6 +3105,7 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     "robuxAutoEnabled", "robuxCookie", "robuxGroupId", "robuxTotpSecret",
     "paymentGateway", "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey", "anajakApiUrl",
     "specialItems",
+    ...TOPUP_SECRET_FIELDS, ...TOPUP_PLAIN_FIELDS,
   ];
   const patch = {};
   for (const k of allowed) {
@@ -3166,6 +3168,21 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     patch.robuxAutoEnabled = !!patch.robuxAutoEnabled;
   }
   // ABA PayWay (RielPay) keys may be set in Admin Settings (or env overrides at runtime)
+  // Topup API credentials (Admin -> Services). Empty / masked = keep saved value; "__CLEAR__" removes it.
+  // ENV values on the host always override these at runtime.
+  let topupChanged = false;
+  for (const k of TOPUP_SECRET_FIELDS) {
+    if (!(k in patch)) continue;
+    const raw = String(patch[k] ?? "").trim();
+    if (raw === "" || raw.includes("•")) { delete patch[k]; continue; }
+    patch[k] = raw === "__CLEAR__" ? "" : raw.replace(/[\s\u200b\ufeff]+/g, "").slice(0, 400);
+    topupChanged = true;
+  }
+  if ("foxUid" in patch) {
+    patch.foxUid = String(patch.foxUid || "").replace(/\D/g, "").slice(0, 20);
+    topupChanged = true;
+  }
+  if (topupChanged) { try { catalog.clearPublicCatalogCache?.(); } catch {} }
   if (patch.rielpayApiKey === "" || patch.rielpayApiKey === "••••••••") {
     delete patch.rielpayApiKey; // keep existing
   }
@@ -3216,6 +3233,35 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
   const saved = updateSettings(patch);
   try { rielPay.bindSettings(() => getSettings()); } catch (_) {}
   res.json(maskSettings(saved));
+});
+
+/** Which topup credentials are configured and where they come from (never returns the values). */
+app.get("/api/admin/topup-api/status", adminAuth, (_req, res) => {
+  const row = (names, key) => { const source = credSource(names, key); return { configured: source !== "none", source }; };
+  res.json({
+    khmer: { ready: khmerTopup.isTopupReady(), apiKey: row(["KHMER_TOPUP_API_KEY"], "khmerTopupApiKey") },
+    fox: {
+      ready: foxTopup.isFoxReady(),
+      uid: row(["FOX_TOPUP_UID", "FOX_UID"], "foxUid"),
+      apiKey: row(["FOX_TOPUP_API_KEY", "FOX_API_KEY"], "foxApiKey"),
+      apiSecret: row(["FOX_TOPUP_API_SECRET", "FOX_API_SECRET"], "foxApiSecret"),
+    },
+    b2g: { ready: bay2game.isBay2GameReady(), apiKey: row(["BAY2GAME_API_KEY"], "bay2gameApiKey") },
+  });
+});
+
+app.post("/api/admin/topup-api/test", adminAuth, async (req, res) => {
+  const id = String(req.body?.id || "");
+  const fns = { khmer: () => khmerTopup.getBalance(), fox: () => foxTopup.getBalance(), b2g: () => bay2game.getBalance() };
+  if (!fns[id]) return res.status(400).json({ ok: false, error: "unknown provider" });
+  try {
+    const b = await fns[id]();
+    const bal = b && typeof b === "object" ? (b.balance ?? b.data?.balance ?? null) : b;
+    res.json({ ok: true, balance: bal });
+  } catch (e) {
+    console.warn(`[topup-api] test ${id} failed:`, e?.code || "", String(e?.message || e).slice(0, 160));
+    res.json({ ok: false, error: String(e?.message || "failed").slice(0, 160) });
+  }
 });
 
 app.get("/api/admin/payment-test", adminAuth, async (_req, res) => {

@@ -11,19 +11,20 @@
  * Envelope: { _enc:1, token: apiKey, data: base64url(nonce12 || ct || tag16) }
  */
 import crypto from "crypto";
+import { cred } from "./credentials.js";
 
 const BASE = (process.env.FOX_TOPUP_URL || "https://api.topupfoxbot.com/v1").replace(/\/$/, "");
 
 function creds() {
-  const raw = (process.env.FOX_TOPUP_API_KEY || process.env.FOX_API_KEY || "").trim();
+  const raw = cred(["FOX_TOPUP_API_KEY", "FOX_API_KEY"], "foxApiKey");
   const parts = raw.split(":").map((x) => x.trim()).filter(Boolean);
   let u = "", k = raw, sec = "";
   if (parts.length === 2) [u, k] = parts;
   else if (parts.length >= 3) [u, k, sec] = parts;
   return {
-    uid: (process.env.FOX_TOPUP_UID || process.env.FOX_UID || u || "").trim(),
+    uid: cred(["FOX_TOPUP_UID", "FOX_UID"], "foxUid") || u,
     key: k,
-    secret: (process.env.FOX_TOPUP_API_SECRET || process.env.FOX_API_SECRET || sec || "").trim(),
+    secret: cred(["FOX_TOPUP_API_SECRET", "FOX_API_SECRET"], "foxApiSecret") || sec,
   };
 }
 const uid = () => creds().uid;

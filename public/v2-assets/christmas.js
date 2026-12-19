@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219c";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219d";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -212,11 +212,30 @@
     // Fly in a smooth loop around the screen; eased turning/tilt; drops parachute gifts as it goes.
     var pos = { x: -400, y: 0, dir: 1, sx: 1, tilt: 0 }, ang = Math.PI * 1.1, last = 0, sraf = 0, nextDrop = 2.5, clock = 0, gifts = [];
     var GC = [["#dc2626", "#fde047"], ["#2563eb", "#f8fafc"], ["#16a34a", "#fde047"], ["#9333ea", "#fde047"], ["#f59e0b", "#dc2626"]];
+    // Parachute gift: scalloped striped canopy with highlight, strings, boxed gift with lid, ribbon, bow and a sparkle.
+    var giftSvg = function (c) {
+      var strings = [[3, 22, 14, 44], [12, 22, 16, 44], [22, 22, 22, 44], [32, 22, 28, 44], [41, 22, 30, 44]].map(function (q) {
+        return '<path d="M' + q[0] + " " + q[1] + "L" + q[2] + " " + q[3] + '" stroke="#f1f5f9" stroke-width=".9" opacity=".85" fill="none"/>';
+      }).join("");
+      return '<svg viewBox="0 0 44 62" aria-hidden="true">' +
+        '<path d="M3 22Q22-6 41 22Q36 25.5 32 22Q27 25.5 22 22Q17 25.5 12 22Q8 25.5 3 22Z" fill="' + c[0] + '"/>' +
+        '<path d="M22 5.5Q15.5 10 14 22Q18 24 22 22Q26 24 30 22Q28.5 10 22 5.5Z" fill="' + c[1] + '" opacity=".55"/>' +
+        '<path d="M3 22Q22-6 41 22" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/>' +
+        '<path d="M8 15Q12 7 19 4" stroke="#fff" stroke-width="1.7" opacity=".65" fill="none" stroke-linecap="round"/>' +
+        strings +
+        '<rect x="14" y="46" width="16" height="13" rx="2.2" fill="' + c[0] + '"/><rect x="25" y="46" width="5" height="13" rx="1.5" fill="#000" opacity=".13"/>' +
+        '<rect x="12" y="43" width="20" height="5" rx="1.8" fill="' + c[0] + '" stroke="rgba(0,0,0,.2)" stroke-width=".7"/>' +
+        '<rect x="20.7" y="43" width="2.8" height="16" fill="' + c[1] + '"/><rect x="14" y="51" width="16" height="2.4" fill="' + c[1] + '"/>' +
+        '<ellipse cx="17.6" cy="41.2" rx="4.2" ry="2.8" transform="rotate(-18 17.6 41.2)" fill="none" stroke="' + c[1] + '" stroke-width="1.9"/>' +
+        '<ellipse cx="26.4" cy="41.2" rx="4.2" ry="2.8" transform="rotate(18 26.4 41.2)" fill="none" stroke="' + c[1] + '" stroke-width="1.9"/>' +
+        '<circle cx="22.1" cy="42.2" r="2" fill="' + c[1] + '"/>' +
+        '<path d="M39 33l1.1 2.9 2.9 1.1-2.9 1.1L39 41l-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" opacity=".9" class="xm-spark"/></svg>';
+    };
     var dropGift = function () {
       if (gifts.length >= 4) return;
       var c = GC[Math.floor(Math.random() * GC.length)], el = document.createElement("div");
       el.className = "xm-gift"; el.setAttribute("aria-hidden", "true");
-      el.innerHTML = '<svg viewBox="0 0 36 50" aria-hidden="true"><path d="M2 18Q18-8 34 18z" fill="' + c[0] + '" opacity=".92"/><path d="M18 18V4M10 18L8 8M26 18l2-10" stroke="#fff" stroke-width="1" opacity=".8" fill="none"/><path d="M2 18l14 20M34 18L20 38M18 18v20" stroke="#e5e7eb" stroke-width=".9" fill="none"/><rect x="10" y="36" width="16" height="13" rx="2" fill="' + c[0] + '"/><rect x="17" y="36" width="2.6" height="13" fill="' + c[1] + '"/><rect x="10" y="41" width="16" height="2.6" fill="' + c[1] + '"/></svg>';
+      el.innerHTML = giftSvg(c);
       body.appendChild(el);
       var sw = fly.offsetWidth;
       gifts.push({ el: el, x: pos.x + sw * (pos.dir > 0 ? 0.32 : 0.68) - 16, y: pos.y + sw * 0.2, vx: -pos.dir * 26, vy: 20, ph: Math.random() * 6, age: 0 });

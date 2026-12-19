@@ -115,7 +115,7 @@ footer.foot{margin-top:-2px}
 @media (prefers-reduced-motion:reduce){.xm-hang{animation:none}.xm-toast{transition:none}}
 
 /* gifts dropped by Santa (parachutes) */
-.xm-gift{position:fixed;left:0;top:0;width:32px;pointer-events:none;z-index:21;will-change:transform,opacity;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
+.xm-gift{position:fixed;left:0;top:0;width:40px;pointer-events:none;z-index:21;will-change:transform,opacity;filter:drop-shadow(0 3px 4px rgba(0,0,0,.3))}
 .xm-gift svg{display:block;width:100%;height:auto}
 .xm-bob{will-change:transform}
 
@@ -152,3 +152,6 @@ body.xm{overflow-x:clip}
   background:radial-gradient(circle at 9px 8px,#fff 6px,transparent 7px) 0 0/19px 13px repeat-x,linear-gradient(#fff,#fff) 0 7px/100% 3px no-repeat;
   border-radius:12px 12px 0 0;filter:drop-shadow(0 1px 1px rgba(15,23,42,.25))}
 @media (prefers-reduced-motion:reduce){.xm-hat,.xm-santa:after{animation:none}}
+
+.xm-spark{animation:xmTw 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.xm-gift{filter:drop-shadow(0 4px 5px rgba(0,0,0,.32)) drop-shadow(0 0 6px rgba(253,224,71,.25))}

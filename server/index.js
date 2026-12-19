@@ -1904,6 +1904,7 @@ app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000
   try {
     found = await catalog.findPack(body.gameId, body.packId);
   } catch (e) {
+    console.error("[checkout] catalog_unavailable:", body.gameId, body.packId, e && e.message ? e.message : e);
     return res.status(502).json({ error: "catalog_unavailable" });
   }
   if (!found) return res.status(400).json({ error: "pack_unavailable" });

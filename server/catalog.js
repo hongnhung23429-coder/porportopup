@@ -336,9 +336,9 @@ export async function findPack(gameId, packId) {
   if (!game) return null;
   // re-fetch with cost for checkout: try storefronts that keep cost
   const withCost =
-    (await storefront()).find((g) => String(g.id) === String(gameId)) ||
-    (await foxStorefront()).find((g) => String(g.id) === String(gameId)) ||
-    (await b2gStorefront()).find((g) => String(g.id) === String(gameId));
+    (await storefront().catch(() => [])).find((g) => String(g.id) === String(gameId)) ||
+    (await foxStorefront().catch(() => [])).find((g) => String(g.id) === String(gameId)) ||
+    (await b2gStorefront().catch(() => [])).find((g) => String(g.id) === String(gameId));
   const g = withCost || game;
   const pack = (g.packs || []).find((p) => String(p.id) === String(packId));
   return pack ? { game: g, pack } : null;

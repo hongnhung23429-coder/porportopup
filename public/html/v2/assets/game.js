@@ -23,7 +23,9 @@
   var zoneLabel = function () { return S.game.zoneLabelEn || S.game.zoneLabelKm || "Zone ID"; };
 
   var ERR = { need_zone: "Please enter the zone ID", need_server: "Please select server", need_username: "Please enter your user ID",
-    out_of_stock: "This package is out of stock", pack_unavailable: "This package is not available", maintenance: "Store is under maintenance" };
+    out_of_stock: "This package is out of stock", pack_unavailable: "This package is not available", maintenance: "Store is under maintenance",
+    csrf: "Session expired. Please refresh the page and try again.", rate_limited: "Too many attempts. Please wait a minute and try again.",
+    login_required: "Please login with Telegram to continue", catalog_unavailable: "Game catalog is temporarily unavailable. Please try again shortly." };
 
   function packsHtml() {
     var groups = {}, order = [];
@@ -184,7 +186,7 @@
       var d = r.data || {};
       if (!r.ok) {
         var code = d.error || d.detail || "";
-        S.err = ERR[code] || (d.message ? String(d.message) : (code === "qr_failed" ? "Could not create the payment QR. Please try again or contact support." : "Checkout failed. Please try again."));
+        S.err = ERR[code] || (d.message ? String(d.message) : (code === "qr_failed" ? "Could not create the payment QR. Please try again or contact support." : "Checkout failed. Please try again." + (code ? " (" + code + (r.status ? " / " + r.status : "") + ")" : (r.status ? " (HTTP " + r.status + ")" : ""))));
         return render();
       }
       var p = d.payment || {};

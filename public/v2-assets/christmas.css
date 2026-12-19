@@ -134,3 +134,21 @@ footer.foot{margin-top:-2px}
 /* full-bleed snow hill (footer is narrower than the screen on wide displays) */
 .xm-hill{left:50%;right:auto;width:100vw;margin-left:-50vw}
 body.xm{overflow-x:clip}
+
+/* v7: Santa polish + snow-capped cards */
+/* Santa hat on the logo: gentle sway + soft glow on the pom-pom */
+.xm-hat{transform-origin:30% 95%;animation:xmHatSway 3.6s ease-in-out infinite}
+@keyframes xmHatSway{0%,100%{transform:rotate(-17deg)}50%{transform:rotate(-9deg)}}
+/* Flying Santa: magic-dust streak + sparkles trailing behind the sleigh (sleigh flies to the right) */
+.xm-santa:before{content:"";position:absolute;right:92%;top:52%;width:240px;height:4px;border-radius:4px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(253,224,71,0),rgba(253,224,71,.65) 70%,rgba(255,255,255,.9));filter:blur(1.2px);opacity:.85}
+.xm-santa:after{content:"";position:absolute;right:92%;top:38%;width:6px;height:6px;border-radius:50%;pointer-events:none;
+  background:#fde047;box-shadow:-34px 22px 0 -1px #fff,-70px 6px 0 -2px #fde68a,-108px 30px 0 -1px #fff,-150px 14px 0 -2px #fbbf24,-190px 34px 0 -2px #fff;
+  animation:xmTw 1.3s ease-in-out infinite}
+.xm-santa .xm-bob svg{filter:drop-shadow(0 6px 8px rgba(0,0,0,.3)) drop-shadow(0 0 10px rgba(253,224,71,.35))}
+@media (max-width:560px){.xm-santa:before{width:140px}.xm-santa:after{box-shadow:-24px 16px 0 -1px #fff,-52px 4px 0 -2px #fde68a,-84px 22px 0 -1px #fff}}
+/* Snow on top of game cards (open services only) */
+.xm .grid .game:not(.off):after{content:"";position:absolute;left:-1px;right:-1px;top:-6px;height:13px;pointer-events:none;z-index:3;
+  background:radial-gradient(circle at 9px 8px,#fff 6px,transparent 7px) 0 0/19px 13px repeat-x,linear-gradient(#fff,#fff) 0 7px/100% 3px no-repeat;
+  border-radius:12px 12px 0 0;filter:drop-shadow(0 1px 1px rgba(15,23,42,.25))}
+@media (prefers-reduced-motion:reduce){.xm-hat,.xm-santa:after{animation:none}}

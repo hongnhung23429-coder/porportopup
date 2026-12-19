@@ -113,6 +113,8 @@ export function rateLimit(key, { limit = 60, windowMs = 60_000 } = {}) {
 }
 
 
+const esc = (v) => String(v).replace(/[&<>"\'"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+
 /** Friendly block/rate-limit response: HTML page for browsers on page routes, JSON for API calls. */
 export function sendBlocked(req, res, error, retryAfter) {
   const wantsHtml = !String(req.path || "").startsWith("/api/") && String(req.headers?.accept || "").includes("text/html");
@@ -142,7 +144,7 @@ a{color:#7cc4ff}@media(prefers-reduced-motion:reduce){.i::after{animation:none}}
 <p>${locked ? "ប្រព័ន្ធសុវត្ថិភាពរកឃើញសកម្មភាពមិនធម្មតាពីបណ្តាញរបស់អ្នក។" : "សូមរង់ចាំបន្តិច រួចព្យាយាមម្តងទៀត។"}</p>
 <p class="en">${locked ? "Access temporarily blocked due to unusual traffic." : "Too many requests. Please wait a moment."}</p>
 <div class="box"><div class="t" id="t"></div><div class="bar"><i id="b"></i></div><div class="l" id="m">Retry in</div></div>
-<a class="btn" href="https://t.me/kairozen_support" rel="noopener">ទាក់ទងជំនួយ · Support</a><p class="sm">បើអ្នកជាអតិថិជនពិតប្រាកដ សូមទាក់ទងជំនួយ</p></div>
+<a class="btn" href="${esc(process.env.SUPPORT_TELEGRAM_URL || "https://t.me/kairozen_support")}" rel="noopener">ទាក់ទងជំនួយ · Support</a><p class="sm">បើអ្នកជាអតិថិជនពិតប្រាកដ សូមទាក់ទងជំនួយ</p></div>
 <script>(function(){var s=${secs},S0=${secs},e=document.getElementById("t"),bar=document.getElementById("b");function f(n){var h=Math.floor(n/3600),m=Math.floor(n%3600/60),x=n%60;return(h?h+"h ":"")+(h||m?m+"m ":"")+x+"s"}
 function tick(){if(s<=0){e.textContent="✓";bar.style.width="0";document.getElementById("m").innerHTML='<a href="/">Reload</a>';return}e.textContent=f(s);bar.style.width=(100*s/S0)+"%";s--;setTimeout(tick,1000)}tick()})();</script></body></html>`);
 }
@@ -216,7 +218,7 @@ export function globalApiShield(opts = {}) {
       const until = ipLocks.get(ip) || now() + 60_000;
       const retryAfter = Math.max(1, Math.ceil((until - now()) / 1000));
       res.setHeader("Retry-After", String(retryAfter));
-      return res.status(429).json({ error: "ip_locked", retryAfter });
+      return sendBlocked(req, res, "ip_locked", retryAfter);
     }
     const r1 = rateLimit(`global:${ip}`, { limit: perMin, windowMs: 60_000 });
     if (!r1.ok) {
@@ -275,7 +277,7 @@ export function concurrencyGuard({ max = 30 } = {}) {
       const until = ipLocks.get(ip) || now() + 60_000;
       const retryAfter = Math.max(1, Math.ceil((until - now()) / 1000));
       res.setHeader("Retry-After", String(retryAfter));
-      return res.status(429).json({ error: "ip_locked", retryAfter });
+      return sendBlocked(req, res, "ip_locked", retryAfter);
     }
     const n = (inFlight.get(ip) || 0) + 1;
     if (n > maxN) {
@@ -328,7 +330,7 @@ export function siteShield(opts = {}) {
       const until = ipLocks.get(ip) || now() + 60_000;
       const retryAfter = Math.max(1, Math.ceil((until - now()) / 1000));
       res.setHeader("Retry-After", String(retryAfter));
-      return res.status(429).json({ error: "ip_locked", retryAfter });
+      return sendBlocked(req, res, "ip_locked", retryAfter);
     }
     const r1 = rateLimit(`site:${ip}`, { limit: perMin, windowMs: 60_000 });
     if (!r1.ok) {
@@ -475,7 +477,7 @@ export function softBotGate(req, res, next) {
     const until = ipLocks.get(ip) || now() + 60_000;
     const retryAfter = Math.max(1, Math.ceil((until - now()) / 1000));
     res.setHeader("Retry-After", String(retryAfter));
-    return res.status(429).json({ error: "ip_locked", retryAfter });
+    return sendBlocked(req, res, "ip_locked", retryAfter);
   }
 
   if (isProbePath(rawUrl) || isProbePath(pathOnly)) {

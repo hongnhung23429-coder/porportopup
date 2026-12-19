@@ -201,8 +201,8 @@ if (CF_ORIGIN_SECRET) {
 app.use(cookieParser());
 app.use(csrfGuard);
 // DDoS / flood shields on API (stricter) — pair with Cloudflare at edge
-app.use("/api/", globalApiShield({ perMin: 100, burst: 20, burstMs: 5_000 }));
-app.use("/api/", limit("api", { limit: 90, windowMs: 60_000 }));
+app.use("/api/", globalApiShield({ perMin: 200, burst: 40, burstMs: 5_000 }));
+app.use("/api/", limit("api", { limit: 180, windowMs: 60_000 }));
 // Flood shield for HTML pages (/, /game/:id, SPA routes, *.html): static assets and /api are excluded.
 // 150 page loads / min / IP is far above normal use; pair with Cloudflare at the edge.
 const pageFloodLimiter = limit("page", { limit: 150, windowMs: 60_000 });
@@ -1713,7 +1713,7 @@ app.get("/api/wallet", (req, res) => {
 });
 
 /** Create QR top-up into user wallet (min $1). */
-app.post("/api/wallet/topup", limit("checkout", { limit: 8, windowMs: 60_000 }), async (req, res) => {
+app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 }), async (req, res) => {
   try {
     const user = tg.readTgSession(req.cookies?.porpor_tg);
     if (!user) return res.status(401).json({ error: "login_required" });
@@ -1860,7 +1860,7 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/checkout/create", limit("checkout", { limit: 8, windowMs: 60_000 }), async (req, res, next) => {
+app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000 }), async (req, res, next) => {
   try {
   const body = req.body || {};
   const settings = getSettings();

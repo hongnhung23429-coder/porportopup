@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219d";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219f";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -166,7 +166,7 @@
         return '<path class="xm-lg ' + l[4] + '" style="animation-delay:' + dl + 's" d="' + d + '" stroke="#6f3517" stroke-width="3.6" stroke-linecap="round" fill="none"/>' +
           '<path class="xm-lg ' + l[4] + '" style="animation-delay:' + dl + 's" d="' + d + '" stroke="#2b1a10" stroke-width="4" fill="none" stroke-dasharray="0 11 8"/>';
       }).join("");
-      return '<g transform="translate(' + (tx + 40) + " " + (ty + 40) + ')">' + lg +
+      return '<g transform="translate(' + (tx + 40) + " " + (ty + 40) + ')"><g class="xm-dg" style="animation-delay:' + dl + 's">' + lg +
         '<circle cx="2" cy="31" r="4.2" fill="#fff"/>' +
         '<path d="M3 36Q2 26 14 24H40Q52 24 52 34Q52 46 40 46H14Q4 46 3 36Z" fill="url(#xmDr)"/>' +
         '<path d="M10 44Q26 49 44 44Q40 48 26 48Q14 48 10 44Z" fill="#f1d5ad"/>' +
@@ -181,10 +181,10 @@
         '<ellipse cx="74" cy="17" rx="5" ry="4" fill="#c98a56"/>' +
         '<circle cx="68" cy="12" r="1.9" fill="#111"/><circle cx="68.6" cy="11.4" r=".6" fill="#fff"/>' +
         (nose ? '<circle cx="78" cy="16" r="3.6" fill="#ef4444" class="xm-nose"/><circle cx="77" cy="15" r="1" fill="#fecaca"/>' : '<circle cx="78" cy="16" r="2.4" fill="#2b1a10"/>') +
-        "</g>";
+        "</g></g>";
     };
     // Sleigh + Santa (faces right): fur-trimmed coat, belt, beard, rosy cheeks, waving mitten on the reins, sack of gifts.
-    var sleigh = '<g transform="translate(14 58)">' +
+    var sleigh = '<g class="xm-sw"><g transform="translate(14 58)">' +
       '<path d="M-4 58Q-10 62-2 64H118Q140 64 144 46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>' +
       '<path d="M24 46V58M64 46V58M104 46V58" stroke="#fbbf24" stroke-width="3"/>' +
       '<path d="M6 36Q-2 10 20 2Q40 6 38 36Z" fill="#a16207"/><path d="M14 6Q20 0 28 6" stroke="#fde68a" stroke-width="2" fill="none"/>' +
@@ -204,24 +204,24 @@
       '<path d="M88 -10Q84 -30 64 -22Q56 -18 60 -4Q72 -16 88 -10Z" fill="#dc2626"/>' +
       '<path d="M64 -22Q48 -20 52 -6" stroke="#dc2626" stroke-width="9" stroke-linecap="round" fill="none"/>' +
       '<rect x="61" y="-13" width="28" height="6" rx="3" fill="#fff"/><circle cx="51" cy="-4" r="5" fill="#fff"/>' +
-      '</g>';
+      '</g></g>';
     var fly = document.createElement("div"); fly.className = "xm-santa"; fly.setAttribute("aria-hidden", "true");
     fly.innerHTML = '<div class="xm-bob"><svg viewBox="0 0 460 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="xmSl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient><linearGradient id="xmDr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45f2a"/><stop offset="1" stop-color="#7c3f1d"/></linearGradient></defs>' +
-      '<path d="M132 82Q230 96 330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
+      '<g class="xm-rn"><path d="M132 82Q230 96 330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/></g>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
     body.appendChild(fly);
     // Fly in a smooth loop around the screen; eased turning/tilt; drops parachute gifts as it goes.
-    var pos = { x: -400, y: 0, dir: 1, sx: 1, tilt: 0 }, ang = Math.PI * 1.1, last = 0, sraf = 0, nextDrop = 2.5, clock = 0, gifts = [];
+    var pos = { x: -400, y: 0, dir: 1, sx: 1, tilt: 0 }, ang = Math.PI * 1.1, last = 0, sraf = 0, nextDrop = 2.5, nextSp = 0, clock = 0, gifts = [];
     var GC = [["#dc2626", "#fde047"], ["#2563eb", "#f8fafc"], ["#16a34a", "#fde047"], ["#9333ea", "#fde047"], ["#f59e0b", "#dc2626"]];
     // Parachute gift: scalloped striped canopy with highlight, strings, boxed gift with lid, ribbon, bow and a sparkle.
     var giftSvg = function (c) {
       var strings = [[3, 22, 14, 44], [12, 22, 16, 44], [22, 22, 22, 44], [32, 22, 28, 44], [41, 22, 30, 44]].map(function (q) {
         return '<path d="M' + q[0] + " " + q[1] + "L" + q[2] + " " + q[3] + '" stroke="#f1f5f9" stroke-width=".9" opacity=".85" fill="none"/>';
       }).join("");
-      return '<svg viewBox="0 0 44 62" aria-hidden="true">' +
+      return '<svg viewBox="0 0 44 62" aria-hidden="true"><g class="xm-cp">' +
         '<path d="M3 22Q22-6 41 22Q36 25.5 32 22Q27 25.5 22 22Q17 25.5 12 22Q8 25.5 3 22Z" fill="' + c[0] + '"/>' +
         '<path d="M22 5.5Q15.5 10 14 22Q18 24 22 22Q26 24 30 22Q28.5 10 22 5.5Z" fill="' + c[1] + '" opacity=".55"/>' +
         '<path d="M3 22Q22-6 41 22" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1"/>' +
-        '<path d="M8 15Q12 7 19 4" stroke="#fff" stroke-width="1.7" opacity=".65" fill="none" stroke-linecap="round"/>' +
+        '<path d="M8 15Q12 7 19 4" stroke="#fff" stroke-width="1.7" opacity=".65" fill="none" stroke-linecap="round"/></g><g class="xm-bx">' +
         strings +
         '<rect x="14" y="46" width="16" height="13" rx="2.2" fill="' + c[0] + '"/><rect x="25" y="46" width="5" height="13" rx="1.5" fill="#000" opacity=".13"/>' +
         '<rect x="12" y="43" width="20" height="5" rx="1.8" fill="' + c[0] + '" stroke="rgba(0,0,0,.2)" stroke-width=".7"/>' +
@@ -229,7 +229,18 @@
         '<ellipse cx="17.6" cy="41.2" rx="4.2" ry="2.8" transform="rotate(-18 17.6 41.2)" fill="none" stroke="' + c[1] + '" stroke-width="1.9"/>' +
         '<ellipse cx="26.4" cy="41.2" rx="4.2" ry="2.8" transform="rotate(18 26.4 41.2)" fill="none" stroke="' + c[1] + '" stroke-width="1.9"/>' +
         '<circle cx="22.1" cy="42.2" r="2" fill="' + c[1] + '"/>' +
-        '<path d="M39 33l1.1 2.9 2.9 1.1-2.9 1.1L39 41l-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" opacity=".9" class="xm-spark"/></svg>';
+        '<path d="M39 33l1.1 2.9 2.9 1.1-2.9 1.1L39 41l-1.1-2.9-2.9-1.1 2.9-1.1z" fill="#fff" opacity=".9" class="xm-spark"/></g></svg>';
+    };
+    // Confetti burst where a gift lands
+    var CF = ["#ef4444", "#fde047", "#22c55e", "#3b82f6", "#f472b6", "#fff"];
+    var burst = function (x, y) {
+      for (var n = 0; n < 12; n++) {
+        var p = document.createElement("i"), a = (n / 12) * Math.PI * 2 + Math.random() * 0.5, d = 26 + Math.random() * 34;
+        p.className = "xm-cf"; p.setAttribute("aria-hidden", "true");
+        p.style.cssText = "left:" + x.toFixed(0) + "px;top:" + y.toFixed(0) + "px;background:" + CF[n % CF.length] + ";--dx:" + (Math.cos(a) * d).toFixed(0) + "px;--dy:" + (Math.sin(a) * d * 0.7 - 24).toFixed(0) + "px;--r:" + Math.round(Math.random() * 540 - 270) + "deg";
+        p.addEventListener("animationend", function () { if (this.parentNode) this.parentNode.removeChild(this); });
+        body.appendChild(p);
+      }
     };
     var dropGift = function () {
       if (gifts.length >= 4) return;
@@ -255,6 +266,15 @@
       var tt = Math.max(-12, Math.min(12, Math.atan2(dy, Math.abs(dx) + 0.4) * 57.3 * pos.dir));
       pos.tilt += (tt - pos.tilt) * k;
       fly.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scaleX(" + pos.sx.toFixed(3) + ") rotate(" + (pos.sx < 0 ? -pos.tilt : pos.tilt).toFixed(2) + "deg)";
+      // Magic-dust sparkles shed from the sleigh tail; they hang in the air and fade (so the flight leaves a real trail)
+      if (clock > nextSp && x > -sw * 0.5 && x < w) {
+        nextSp = clock + 0.07;
+        var sp = document.createElement("i"); sp.className = "xm-sp"; sp.setAttribute("aria-hidden", "true");
+        var spx = x + sw * (pos.dir > 0 ? 0.1 : 0.9) + (Math.random() * 10 - 5), spy = y + sw * 0.3 + (Math.random() * 14 - 4), spz = 3 + Math.random() * 4;
+        sp.style.cssText = "left:" + spx.toFixed(0) + "px;top:" + spy.toFixed(0) + "px;width:" + spz.toFixed(1) + "px;height:" + spz.toFixed(1) + "px;--dx:" + (Math.random() * 16 - 8).toFixed(0) + "px";
+        sp.addEventListener("animationend", function () { if (this.parentNode) this.parentNode.removeChild(this); });
+        body.appendChild(sp);
+      }
       if (clock > nextDrop && x > 0 && x < w - sw) { dropGift(); nextDrop = clock + 2.8 + Math.random() * 2.2; }
       for (var i = gifts.length - 1; i >= 0; i--) {
         var g = gifts[i]; g.age += dt; g.vy = Math.min(95, g.vy + 60 * dt); g.vx *= (1 - 0.8 * dt);
@@ -262,6 +282,7 @@
         var fade = Math.max(0, Math.min(1, (h - 8 - g.y) / 70));
         g.el.style.transform = "translate3d(" + g.x.toFixed(1) + "px," + g.y.toFixed(1) + "px,0) rotate(" + (Math.sin(g.age * 2.2 + g.ph) * 9).toFixed(1) + "deg)";
         g.el.style.opacity = fade;
+        if (!g.burst && g.y > h - 84) { g.burst = 1; burst(g.x + 20, g.y + 48); }
         if (g.y > h - 10) { if (g.el.parentNode) g.el.parentNode.removeChild(g.el); gifts.splice(i, 1); }
       }
     };

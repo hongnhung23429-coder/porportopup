@@ -155,3 +155,25 @@ body.xm{overflow-x:clip}
 
 .xm-spark{animation:xmTw 1.1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
 .xm-gift{filter:drop-shadow(0 4px 5px rgba(0,0,0,.32)) drop-shadow(0 0 6px rgba(253,224,71,.25))}
+
+/* v8: animated gifts - chute opens, canopy breathes, box swings like a pendulum, confetti on landing */
+.xm-gift svg{transform-origin:50% 36%;animation:xmPop .8s cubic-bezier(.2,1.5,.4,1) both}
+@keyframes xmPop{0%{transform:scale(.25,.08)}55%{transform:scale(1.1,1.12)}100%{transform:scale(1,1)}}
+.xm-cp{transform-box:view-box;transform-origin:22px 22px;animation:xmBreath 2.2s ease-in-out infinite}
+@keyframes xmBreath{0%,100%{transform:scale(1,1)}50%{transform:scale(1.06,.94)}}
+.xm-bx{transform-box:view-box;transform-origin:22px 22px;animation:xmPend 1.7s ease-in-out infinite}
+@keyframes xmPend{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+.xm-cf{position:fixed;width:7px;height:10px;border-radius:2px;pointer-events:none;z-index:23;animation:xmCf .95s cubic-bezier(.15,.7,.3,1) forwards}
+@keyframes xmCf{0%{transform:translate(0,0) rotate(0) scale(1);opacity:1}70%{opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 38px)) rotate(var(--r)) scale(.6);opacity:0}}
+@media (prefers-reduced-motion:reduce){.xm-cp,.xm-bx,.xm-gift svg{animation:none}}
+
+/* v9: realistic flight - galloping reindeer, swaying sleigh, waving reins, dust trail */
+.xm-dg{transform-box:fill-box;transform-origin:50% 60%;animation:xmGal .55s ease-in-out infinite}
+@keyframes xmGal{0%,100%{transform:translateY(1.5px) rotate(2.5deg)}50%{transform:translateY(-3.5px) rotate(-2.5deg)}}
+.xm-sw{transform-box:view-box;transform-origin:150px 92px;animation:xmSw 2.3s ease-in-out infinite}
+@keyframes xmSw{0%,100%{transform:rotate(2.2deg)}50%{transform:rotate(-2.2deg)}}
+.xm-rn{transform-box:view-box;transform-origin:132px 82px;animation:xmRn 1.1s ease-in-out infinite}
+@keyframes xmRn{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(1.2deg)}}
+.xm-sp{position:fixed;z-index:21;pointer-events:none;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(253,224,71,.75);animation:xmSp 1.5s ease-out forwards}
+@keyframes xmSp{0%{transform:translate(0,0) scale(1);opacity:.95}100%{transform:translate(var(--dx),22px) scale(.2);opacity:0}}
+@media (prefers-reduced-motion:reduce){.xm-dg,.xm-sw,.xm-rn{animation:none}}

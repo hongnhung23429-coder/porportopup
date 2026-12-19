@@ -191,3 +191,5 @@ body.xm{overflow-x:clip}
 @keyframes xmSt{0%{transform:translateX(0);opacity:.15}50%{opacity:.6}100%{transform:translateX(-26px);opacity:0}}
 .xm-santa .xm-bob{animation-duration:3.1s}
 @media (prefers-reduced-motion:reduce){.xm-arm,.xm-tail,.xm-scarf,.xm-lan,.xm-st{animation:none}}
+.xm-santa:before,.xm-santa:after{transition:opacity .35s}
+.xm-santa.xm-turning:before,.xm-santa.xm-turning:after{opacity:0}

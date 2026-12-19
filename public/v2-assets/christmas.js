@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219h";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219i";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -212,7 +212,7 @@
       '<g class="xm-st"><path d="M-70 62H-6M-56 84H8M-84 104H-2M-40 122H20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></g><g class="xm-rn"><path d="M132 82Q230 96 330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/></g>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
     body.appendChild(fly);
     // Fly in a smooth loop around the screen; eased turning/tilt; drops parachute gifts as it goes.
-    var pos = { x: -9999, y: 0, dir: 1, sx: 1, tilt: 0, ready: 0 }, pass = { t: -1.5, dur: 14, dir: -1, base: 150, amp: 36, ph: 0, f: 1, sc: 1 }, last = 0, sraf = 0, nextDrop = 2.5, nextSp = 0, clock = 0, gifts = [];
+    var pos = { x: -9999, y: 0, dir: 1, sx: 1, tilt: 0, ready: 0 }, F = { mode: "cruise", init: 0, dir: 1, x: 0, base: 130, amp: 30, ph: 0, f: 1, xt: 0, x0: 0, a: 0, y0: 0, up: 1, xs: 0 }, last = 0, sraf = 0, nextDrop = 2.5, nextSp = 0, clock = 0, gifts = [];
     var GC = [["#dc2626", "#fde047"], ["#2563eb", "#f8fafc"], ["#16a34a", "#fde047"], ["#9333ea", "#fde047"], ["#f59e0b", "#dc2626"]];
     // Parachute gift: scalloped striped canopy with highlight, strings, boxed gift with lid, ribbon, bow and a sparkle.
     var giftSvg = function (c) {
@@ -258,30 +258,35 @@
       if (document.hidden) { last = 0; return; }
       var dt = last ? Math.min(0.04, (ts - last) / 1000) : 0; last = ts; clock += dt;
       var w = innerWidth, h = innerHeight, sw = fly.offsetWidth, sh = sw * 0.33;
-      // Realistic flight: Santa crosses the whole sky on a gently rolling path (a long wave plus a little turbulence),
-      // banks with the climb/dive, is smaller when "far", then leaves the screen; a new pass starts after a short pause from the other side.
-      if (pass.t >= pass.dur) {
-        pass.dir = -pass.dir; pass.t = -(1.2 + Math.random() * 3.5); pass.dur = (w < 600 ? 9 : 13) + Math.random() * 4;
-        pass.base = 105 + Math.random() * Math.max(40, h * 0.38); pass.amp = 22 + Math.random() * 46; pass.ph = Math.random() * 6.283;
-        pass.f = 0.9 + Math.random() * 0.9; pass.sc = 0.8 + Math.random() * 0.3; pos.ready = 0; pos.sx = pass.dir;
+      // Realistic flight: long cruise on a gently rolling path, then a wide banked U-turn on screen (the sleigh swings round a
+      // semicircle, rolls into the bank, grows a little as it comes "closer", and shows its front/back as it flips), then cruises back.
+      var R = Math.min(w < 600 ? 64 : 110, h * 0.16), v = Math.max(80, w / 11), M = 8, x, y, sxT, pitch = 0, sc = 1;
+      var newT = function () { F.xt = F.dir > 0 ? w - sw - R - M : R + M; F.x0 = F.x; F.amp = 16 + Math.random() * 28; F.ph = Math.random() * 6.283; F.f = 0.8 + Math.random() * 0.7; };
+      if (!F.init) { F.init = 1; F.dir = 1; F.x = -sw * 1.1; F.base = 110 + Math.random() * 50; newT(); }
+      if (F.mode === "cruise") {
+        F.x += F.dir * v * dt * (1 + 0.06 * Math.sin(clock * 1.3));
+        var u = Math.max(0, Math.min(1, (F.x - F.x0) / ((F.xt - F.x0) || 1)));
+        var yy = F.base + F.amp * Math.sin(F.ph + u * F.f * 6.283) * Math.sin(Math.PI * u) + 5 * Math.sin(clock * 2.1);
+        x = F.x; y = yy; sxT = F.dir;
+        pitch = Math.max(-14, Math.min(14, (y - pos.y) / (Math.abs(x - pos.x) + 0.6) * 57.3 * 1.6));
+        if (!pos.ready) pitch = 0;
+        if (u >= 1) { F.mode = "turn"; F.a = 0; F.y0 = F.base; F.up = (F.y0 + 2 * R > h * 0.5 && F.y0 - 2 * R > 90) ? -1 : 1; F.xs = F.xt; }
+      } else {
+        F.a += (v / R) * dt * (0.9 + 0.2 * Math.sin(F.a));
+        var A = Math.min(Math.PI, F.a), c = F.dir * Math.cos(A);
+        x = F.xs + F.dir * R * Math.sin(A); y = F.y0 + F.up * R * (1 - Math.cos(A)) + 5 * Math.sin(clock * 2.1);
+        sxT = (c >= 0 ? 1 : -1) * (0.58 + 0.42 * Math.pow(Math.abs(c), 0.7));
+        pitch = F.up * 16 * Math.sin(A); sc = 1 + 0.16 * Math.sin(A);
+        if (F.a >= Math.PI) { F.mode = "cruise"; F.dir = -F.dir; F.base = F.y0 + F.up * 2 * R; F.x = F.xs; newT(); }
       }
-      pass.t += dt;
-      var x, y;
-      if (pass.t < 0) { fly.style.transform = "translate3d(-9999px,0,0)"; x = -9999; y = 0; pos.ready = 0; }
-      else {
-        var u = Math.min(1, pass.t / pass.dur), e = u + 0.035 * Math.sin(u * 6.283), span = w + sw * 2.2;
-        x = pass.dir > 0 ? -sw * 1.1 + span * e : w + sw * 1.1 - span * e;
-        y = pass.base + pass.amp * Math.sin(pass.ph + u * pass.f * 6.283) + 7 * Math.sin(clock * 2.1) + 3 * Math.sin(clock * 5.3) + u * 18;
-        var dx = pos.ready ? x - pos.x : pass.dir, dy = pos.ready ? y - pos.y : 0; pos.x = x; pos.y = y; pos.ready = 1;
-        pos.dir = pass.dir;
-        var k = Math.min(1, dt * 5);
-        pos.sx += (pos.dir - pos.sx) * k;
-        var tt = Math.max(-16, Math.min(16, Math.atan2(dy, Math.abs(dx) + 0.6) * 57.3 * pos.dir * 2.2));
-        pos.tilt += (tt - pos.tilt) * Math.min(1, dt * 3);        // slow bank = weight
-        fly.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scale(" + pass.sc.toFixed(2) + ") scaleX(" + pos.sx.toFixed(3) + ") rotate(" + (pos.sx < 0 ? -pos.tilt : pos.tilt).toFixed(2) + "deg)";
-      }
+      pos.x = x; pos.y = y; pos.ready = 1;
+      var tn = F.mode === "turn"; if (tn !== !!F.tn) { F.tn = tn; fly.classList.toggle("xm-turning", tn); }
+      pos.sx += (sxT - pos.sx) * Math.min(1, dt * 14);
+      pos.dir = pos.sx >= 0 ? 1 : -1;
+      pos.tilt += (pitch - pos.tilt) * Math.min(1, dt * 4);     // slow bank = weight
+      fly.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scale(" + sc.toFixed(3) + ") scaleX(" + pos.sx.toFixed(3) + ") rotate(" + pos.tilt.toFixed(2) + "deg)";
       // Magic-dust sparkles shed from the sleigh tail; they hang in the air and fade (so the flight leaves a real trail)
-      if (clock > nextSp && pass.t >= 0 && x > -sw * 0.5 && x < w) {
+      if (clock > nextSp && Math.abs(pos.sx) > 0.7 && x > -sw * 0.5 && x < w) {
         nextSp = clock + 0.07;
         var sp = document.createElement("i"); sp.className = "xm-sp"; sp.setAttribute("aria-hidden", "true");
         var spx = x + sw * (pos.dir > 0 ? 0.1 : 0.9) + (Math.random() * 10 - 5), spy = y + sw * 0.3 + (Math.random() * 14 - 4), spz = 3 + Math.random() * 4;
@@ -289,7 +294,7 @@
         sp.addEventListener("animationend", function () { if (this.parentNode) this.parentNode.removeChild(this); });
         body.appendChild(sp);
       }
-      if (clock > nextDrop && pass.t >= 0 && x > 0 && x < w - sw) { dropGift(); nextDrop = clock + 2.8 + Math.random() * 2.2; }
+      if (clock > nextDrop && Math.abs(pos.sx) > 0.7 && x > 0 && x < w - sw) { dropGift(); nextDrop = clock + 2.8 + Math.random() * 2.2; }
       for (var i = gifts.length - 1; i >= 0; i--) {
         var g = gifts[i]; g.age += dt; g.vy = Math.min(95, g.vy + 60 * dt); g.vx *= (1 - 0.8 * dt);
         g.x += (g.vx + Math.sin(g.age * 2.2 + g.ph) * 22) * dt; g.y += g.vy * dt;

@@ -334,6 +334,10 @@ export function siteShield(opts = {}) {
       res.setHeader("Retry-After", String(retryAfter));
       return sendBlocked(req, res, "ip_locked", retryAfter);
     }
+    // Static files (images/css/js/fonts, /uploads, /v2-assets) must not count: one product page loads dozens of
+    // images, which used to trip the per-minute/burst limits (and could even lock a normal visitor's IP).
+    if (req.method === "GET" && /^\/(uploads|v2-assets|assets|html\/v2\/assets|fonts|img|images)\//i.test(req.path || "") ||
+        req.method === "GET" && /\.(webp|png|jpe?g|gif|svg|ico|avif|css|js|mjs|map|woff2?|ttf|otf|mp4|webm|mp3)$/i.test(req.path || "")) return next();
     const r1 = rateLimit(`site:${ip}`, { limit: perMin, windowMs: 60_000 });
     if (!r1.ok) {
       console.warn("[rate-limit] bucket=site-perMin ip=" + ip + " " + req.method + " " + String(req.path || "").slice(0, 80));

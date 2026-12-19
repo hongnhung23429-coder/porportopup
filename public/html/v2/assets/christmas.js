@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219b";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219c";
   document.head.appendChild(link);
   body.classList.add("xm");
 

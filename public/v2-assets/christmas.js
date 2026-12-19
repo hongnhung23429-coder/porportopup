@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219b";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219c";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -159,18 +159,55 @@
   // ---- Santa sleigh flying across (deer legs gallop) + optional synthesized sleigh-bell sound ----
   if (!reduce) {
     var legs = [[14, 46, -6, 16, "a"], [20, 46, -2, 16, "b"], [40, 46, 4, 16, "a"], [52, 46, 8, 14, "b"]];
+    // Reindeer: shaded body, white chest tuft, branched antlers, eye highlight, red harness + gold bell, hooves (legs gallop).
     var deer = function (tx, ty, nose, dl) {
-      var lg = legs.map(function (l, i) { return '<path class="xm-lg ' + l[4] + '" style="animation-delay:' + dl + 's" d="M' + l[0] + " " + l[1] + "l" + l[2] + " " + l[3] + '" stroke="#78350f" stroke-width="3.5" stroke-linecap="round" fill="none"/>'; }).join("");
-      return '<g transform="translate(' + (tx + 40) + " " + (ty + 40) + ')"><path d="M2 40q8-10 20-8l24 2q6 0 6 6v4q0 6-6 6H12q-12 0-10-10z" fill="#92400e"/><path d="M6 36q10-6 22-4" stroke="#b45309" stroke-width="3" fill="none"/>' + lg +
-        '<path d="M48 34l12-14q4-3 8 0l2 4q2 6-4 8l-14 8z" fill="#92400e"/><circle cx="66" cy="24" r="1.7" fill="#111"/><path d="M58 18l-4-12m4 12l-8-6m12 3l6-12m-6 12l8-4" stroke="#78350f" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M2 36l-6-4" stroke="#fff" stroke-width="3" stroke-linecap="round"/>' +
-        (nose ? '<circle cx="71" cy="25" r="4" fill="#ef4444" class="xm-nose"/>' : "") + "</g>";
+      var lg = legs.map(function (l) {
+        var d = "M" + l[0] + " " + l[1] + "l" + l[2] + " " + l[3];
+        return '<path class="xm-lg ' + l[4] + '" style="animation-delay:' + dl + 's" d="' + d + '" stroke="#6f3517" stroke-width="3.6" stroke-linecap="round" fill="none"/>' +
+          '<path class="xm-lg ' + l[4] + '" style="animation-delay:' + dl + 's" d="' + d + '" stroke="#2b1a10" stroke-width="4" fill="none" stroke-dasharray="0 11 8"/>';
+      }).join("");
+      return '<g transform="translate(' + (tx + 40) + " " + (ty + 40) + ')">' + lg +
+        '<circle cx="2" cy="31" r="4.2" fill="#fff"/>' +
+        '<path d="M3 36Q2 26 14 24H40Q52 24 52 34Q52 46 40 46H14Q4 46 3 36Z" fill="url(#xmDr)"/>' +
+        '<path d="M10 44Q26 49 44 44Q40 48 26 48Q14 48 10 44Z" fill="#f1d5ad"/>' +
+        '<path d="M44 28Q54 22 58 12L68 16Q62 30 52 38Z" fill="url(#xmDr)"/>' +
+        '<path d="M50 34Q56 28 58 22Q60 32 54 40Z" fill="#f6e7cf"/>' +
+        '<path d="M44 26Q40 38 36 46" stroke="#dc2626" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<path d="M52 30Q56 36 54 40" stroke="#dc2626" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+        '<circle cx="53" cy="39" r="2.6" fill="#fbbf24" stroke="#b45309" stroke-width=".8"/><circle cx="52.3" cy="38.3" r=".8" fill="#fff"/>' +
+        '<path d="M64 6Q62-4 56-8M62 0Q57-2 55-6M66 6Q70-4 76-6M70-1Q74-2 76-8" stroke="#e8d3a9" stroke-width="2.2" fill="none" stroke-linecap="round"/>' +
+        '<path d="M58 10Q66 4 74 10Q78 14 74 20Q70 24 64 22Q58 20 58 10Z" fill="url(#xmDr)"/>' +
+        '<path d="M62 8Q56 2 54 8Q58 12 62 11Z" fill="#8c4a20"/>' +
+        '<ellipse cx="74" cy="17" rx="5" ry="4" fill="#c98a56"/>' +
+        '<circle cx="68" cy="12" r="1.9" fill="#111"/><circle cx="68.6" cy="11.4" r=".6" fill="#fff"/>' +
+        (nose ? '<circle cx="78" cy="16" r="3.6" fill="#ef4444" class="xm-nose"/><circle cx="77" cy="15" r="1" fill="#fecaca"/>' : '<circle cx="78" cy="16" r="2.4" fill="#2b1a10"/>') +
+        "</g>";
     };
-    var sleigh = '<g transform="translate(150 62) scale(-1 1)"><path d="M-4 52q-10 6 4 8h110q22 0 26-18" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/><path d="M8 52v-10M44 52v-10M84 52v-10" stroke="#fbbf24" stroke-width="3"/><path d="M0 8q2 32 18 34h96q16 0 20-26-18 10-40 6H26Q8 20 0 8z" fill="url(#xmSl)"/><path d="M4 16q2 22 16 24h96" stroke="#fde68a" stroke-width="2" fill="none"/>' +
-      '<g transform="translate(140 0) scale(-1 1)"><path d="M96 14q-6-16 10-22q18 2 18 22z" fill="#a16207"/><path d="M100 -6l8 6 8-6" fill="#fbbf24"/><rect x="104" y="-14" width="10" height="9" fill="#2563eb"/><rect x="108" y="-14" width="2" height="9" fill="#fde047"/>' +
-      '<path d="M30 20q0-24 18-26 18 2 18 26z" fill="#dc2626"/><circle cx="48" cy="-14" r="10" fill="#fcd9b6"/><path d="M38 -12q10 20 20 0q-2 14-10 18q-8-4-10-18z" fill="#fff"/><circle cx="44" cy="-14" r="1.4" fill="#111"/><circle cx="52" cy="-14" r="1.4" fill="#111"/><path d="M36 -18q12-22 26-4l-2 4q-10-8-22 0z" fill="#dc2626"/><rect x="36" y="-20" width="26" height="5" rx="2.5" fill="#fff"/><circle cx="64" cy="-12" r="4" fill="#fff"/><path d="M62 4q14 4 20 12" stroke="#dc2626" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="84" cy="18" r="4" fill="#fff"/></g></g>';
+    // Sleigh + Santa (faces right): fur-trimmed coat, belt, beard, rosy cheeks, waving mitten on the reins, sack of gifts.
+    var sleigh = '<g transform="translate(14 58)">' +
+      '<path d="M-4 58Q-10 62-2 64H118Q140 64 144 46" fill="none" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>' +
+      '<path d="M24 46V58M64 46V58M104 46V58" stroke="#fbbf24" stroke-width="3"/>' +
+      '<path d="M6 36Q-2 10 20 2Q40 6 38 36Z" fill="#a16207"/><path d="M14 6Q20 0 28 6" stroke="#fde68a" stroke-width="2" fill="none"/>' +
+      '<rect x="10" y="-9" width="11" height="10" rx="1.5" fill="#2563eb"/><rect x="14.5" y="-9" width="2" height="10" fill="#fde047"/>' +
+      '<rect x="23" y="-13" width="10" height="10" rx="1.5" fill="#16a34a"/><rect x="27" y="-13" width="2" height="10" fill="#fde047"/>' +
+      '<path d="M0 14Q2 44 20 46H112Q132 46 136 24Q118 32 96 30H24Q6 26 0 14Z" fill="url(#xmSl)"/>' +
+      '<path d="M0 14Q-6 6 2 0" stroke="#fbbf24" stroke-width="3.4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M4 20Q6 40 20 42H112" stroke="#fde68a" stroke-width="2" fill="none"/>' +
+      '<path d="M54 34Q52 10 76 6Q100 10 98 34Z" fill="#dc2626"/><path d="M75 8V34" stroke="#fff" stroke-width="5"/>' +
+      '<path d="M54 33H98" stroke="#fff" stroke-width="4"/>' +
+      '<rect x="54" y="21" width="44" height="5" fill="#1f2937"/><rect x="70" y="19.5" width="10" height="8" rx="1.5" fill="#fbbf24"/><rect x="73" y="22" width="4" height="3" fill="#1f2937"/>' +
+      '<path d="M92 14Q108 12 118 22" stroke="#dc2626" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="120" cy="23" r="4.6" fill="#fff"/>' +
+      '<circle cx="76" cy="-5" r="11" fill="#fcd9b6"/><circle cx="69" cy="-1" r="2.6" fill="#fb7185" opacity=".55"/><circle cx="83" cy="-1" r="2.6" fill="#fb7185" opacity=".55"/>' +
+      '<path d="M66 -2Q76 20 86 -2Q88 8 80 12Q76 14 72 12Q64 8 66 -2Z" fill="#fff"/>' +
+      '<path d="M69 0Q76 5 83 0Q80 4 76 4Q72 4 69 0Z" fill="#f3f4f6"/>' +
+      '<circle cx="72" cy="-7" r="1.4" fill="#111"/><circle cx="80" cy="-7" r="1.4" fill="#111"/><circle cx="76" cy="-3" r="2" fill="#f2a58e"/>' +
+      '<path d="M88 -10Q84 -30 64 -22Q56 -18 60 -4Q72 -16 88 -10Z" fill="#dc2626"/>' +
+      '<path d="M64 -22Q48 -20 52 -6" stroke="#dc2626" stroke-width="9" stroke-linecap="round" fill="none"/>' +
+      '<rect x="61" y="-13" width="28" height="6" rx="3" fill="#fff"/><circle cx="51" cy="-4" r="5" fill="#fff"/>' +
+      '</g>';
     var fly = document.createElement("div"); fly.className = "xm-santa"; fly.setAttribute("aria-hidden", "true");
-    fly.innerHTML = '<div class="xm-bob"><svg viewBox="0 0 460 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="xmSl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient></defs>' +
-      '<path d="M140 104L330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
+    fly.innerHTML = '<div class="xm-bob"><svg viewBox="0 0 460 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="xmSl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient><linearGradient id="xmDr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45f2a"/><stop offset="1" stop-color="#7c3f1d"/></linearGradient></defs>' +
+      '<path d="M132 82Q230 96 330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
     body.appendChild(fly);
     // Fly in a smooth loop around the screen; eased turning/tilt; drops parachute gifts as it goes.
     var pos = { x: -400, y: 0, dir: 1, sx: 1, tilt: 0 }, ang = Math.PI * 1.1, last = 0, sraf = 0, nextDrop = 2.5, clock = 0, gifts = [];

@@ -186,7 +186,7 @@
       var d = r.data || {};
       if (!r.ok) {
         var code = d.error || d.detail || "";
-        S.err = ERR[code] || (d.message ? String(d.message) : (code === "qr_failed" ? "Could not create the payment QR. Please try again or contact support." : "Checkout failed. Please try again." + (code ? " (" + code + (r.status ? " / " + r.status : "") + ")" : (r.status ? " (HTTP " + r.status + ")" : ""))));
+        S.err = ERR[code] || (d.message ? String(d.message) : (code === "qr_failed" ? "Could not create the payment QR. Please try again or contact support." : "Checkout failed. Please try again." + (code ? " (" + code + (/^[a-z_]{3,40}$/.test(d.detail || "") && d.detail !== code ? ": " + d.detail : "") + (r.status ? " / " + r.status : "") + ")" : (r.status ? " (HTTP " + r.status + ")" : ""))));
         return render();
       }
       var p = d.payment || {};

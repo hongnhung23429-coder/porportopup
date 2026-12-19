@@ -1870,7 +1870,7 @@ app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000
   if (!rielPay.isReady("env")) {
     return res.status(503).json({
       error: "not_configured",
-      detail: "Payment not ready — set RIELPAY_API_KEY on Render",
+      detail: "payment_key_missing", // RIELPAY_API_KEY not set on Render
     });
   }
   if (!body.gameId || !body.packId) {

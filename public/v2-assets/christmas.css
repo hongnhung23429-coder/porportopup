@@ -170,8 +170,8 @@ body.xm{overflow-x:clip}
 /* v9: realistic flight - galloping reindeer, swaying sleigh, waving reins, dust trail */
 .xm-dg{transform-box:fill-box;transform-origin:50% 60%;animation:xmGal .55s ease-in-out infinite}
 @keyframes xmGal{0%,100%{transform:translateY(1.5px) rotate(2.5deg)}50%{transform:translateY(-3.5px) rotate(-2.5deg)}}
-.xm-sw{transform-box:view-box;transform-origin:150px 92px;animation:xmSw 2.3s ease-in-out infinite}
-@keyframes xmSw{0%,100%{transform:rotate(2.2deg)}50%{transform:rotate(-2.2deg)}}
+.xm-sw{transform-box:view-box;transform-origin:150px 92px;animation:xmSleighSw 2.3s ease-in-out infinite}
+@keyframes xmSleighSw{0%,100%{transform:rotate(2.2deg)}50%{transform:rotate(-2.2deg)}}
 .xm-rn{transform-box:view-box;transform-origin:132px 82px;animation:xmRn 1.1s ease-in-out infinite}
 @keyframes xmRn{0%,100%{transform:rotate(-.8deg)}50%{transform:rotate(1.2deg)}}
 .xm-sp{position:fixed;z-index:21;pointer-events:none;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(253,224,71,.75);animation:xmSp 1.5s ease-out forwards}

@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219g";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261219h";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -196,21 +196,23 @@
       '<path d="M54 34Q52 10 76 6Q100 10 98 34Z" fill="#dc2626"/><path d="M75 8V34" stroke="#fff" stroke-width="5"/>' +
       '<path d="M54 33H98" stroke="#fff" stroke-width="4"/>' +
       '<rect x="54" y="21" width="44" height="5" fill="#1f2937"/><rect x="70" y="19.5" width="10" height="8" rx="1.5" fill="#fbbf24"/><rect x="73" y="22" width="4" height="3" fill="#1f2937"/>' +
-      '<path d="M92 14Q108 12 118 22" stroke="#dc2626" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="120" cy="23" r="4.6" fill="#fff"/>' +
+      '<g class="xm-arm"><path d="M92 14Q108 12 118 22" stroke="#b91c1c" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M92 13Q108 11 118 20" stroke="#ef4444" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="120" cy="23" r="5" fill="#fff"/><circle cx="121.5" cy="21.5" r="1.4" fill="#e5e7eb"/></g>' +
+      '<g class="xm-lan"><path d="M139 22V32" stroke="#92400e" stroke-width="1.6"/><rect x="135.5" y="32" width="7" height="9" rx="2" fill="#fde047" stroke="#b45309" stroke-width="1"/><circle cx="139" cy="36.5" r="9" fill="#fde047" opacity=".25"/></g>' +
       '<circle cx="76" cy="-5" r="11" fill="#fcd9b6"/><circle cx="69" cy="-1" r="2.6" fill="#fb7185" opacity=".55"/><circle cx="83" cy="-1" r="2.6" fill="#fb7185" opacity=".55"/>' +
       '<path d="M66 -2Q76 20 86 -2Q88 8 80 12Q76 14 72 12Q64 8 66 -2Z" fill="#fff"/>' +
       '<path d="M69 0Q76 5 83 0Q80 4 76 4Q72 4 69 0Z" fill="#f3f4f6"/>' +
       '<circle cx="72" cy="-7" r="1.4" fill="#111"/><circle cx="80" cy="-7" r="1.4" fill="#111"/><circle cx="76" cy="-3" r="2" fill="#f2a58e"/>' +
       '<path d="M88 -10Q84 -30 64 -22Q56 -18 60 -4Q72 -16 88 -10Z" fill="#dc2626"/>' +
-      '<path d="M64 -22Q48 -20 52 -6" stroke="#dc2626" stroke-width="9" stroke-linecap="round" fill="none"/>' +
-      '<rect x="61" y="-13" width="28" height="6" rx="3" fill="#fff"/><circle cx="51" cy="-4" r="5" fill="#fff"/>' +
+      '<g class="xm-tail"><path d="M64 -22Q46 -20 48 -4" stroke="#dc2626" stroke-width="9" stroke-linecap="round" fill="none"/><path d="M62 -24Q46 -24 46 -10" stroke="#f87171" stroke-width="2" stroke-linecap="round" fill="none" opacity=".7"/>' +
+      '<circle cx="47" cy="-2" r="5.5" fill="#fff"/></g><rect x="61" y="-13" width="28" height="6" rx="3" fill="#fff"/>' +
+      '<g class="xm-scarf"><path d="M66 6Q52 10 44 4Q40 2 36 6" stroke="#16a34a" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M66 6Q56 14 42 12Q36 12 32 16" stroke="#dc2626" stroke-width="4" stroke-linecap="round" fill="none"/></g>' +
       '</g></g>';
     var fly = document.createElement("div"); fly.className = "xm-santa"; fly.setAttribute("aria-hidden", "true");
     fly.innerHTML = '<div class="xm-bob"><svg viewBox="0 0 460 150" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="xmSl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#991b1b"/></linearGradient><linearGradient id="xmDr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b45f2a"/><stop offset="1" stop-color="#7c3f1d"/></linearGradient></defs>' +
-      '<g class="xm-rn"><path d="M132 82Q230 96 330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/></g>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
+      '<g class="xm-st"><path d="M-70 62H-6M-56 84H8M-84 104H-2M-40 122H20" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".55"/></g><g class="xm-rn"><path d="M132 82Q230 96 330 96M140 114L330 104" stroke="#fbbf24" stroke-width="1.5" fill="none"/></g>' + deer(170, 30, false, 0) + deer(235, 18, false, -.17) + deer(300, 6, true, -.08) + sleigh + "</svg></div>";
     body.appendChild(fly);
     // Fly in a smooth loop around the screen; eased turning/tilt; drops parachute gifts as it goes.
-    var pos = { x: -400, y: 0, dir: 1, sx: 1, tilt: 0 }, ang = Math.PI * 1.1, last = 0, sraf = 0, nextDrop = 2.5, nextSp = 0, clock = 0, gifts = [];
+    var pos = { x: -9999, y: 0, dir: 1, sx: 1, tilt: 0, ready: 0 }, pass = { t: -1.5, dur: 14, dir: -1, base: 150, amp: 36, ph: 0, f: 1, sc: 1 }, last = 0, sraf = 0, nextDrop = 2.5, nextSp = 0, clock = 0, gifts = [];
     var GC = [["#dc2626", "#fde047"], ["#2563eb", "#f8fafc"], ["#16a34a", "#fde047"], ["#9333ea", "#fde047"], ["#f59e0b", "#dc2626"]];
     // Parachute gift: scalloped striped canopy with highlight, strings, boxed gift with lid, ribbon, bow and a sparkle.
     var giftSvg = function (c) {
@@ -256,18 +258,30 @@
       if (document.hidden) { last = 0; return; }
       var dt = last ? Math.min(0.04, (ts - last) / 1000) : 0; last = ts; clock += dt;
       var w = innerWidth, h = innerHeight, sw = fly.offsetWidth, sh = sw * 0.33;
-      var rx = Math.max(40, (w - sw) / 2 - 8), ry = Math.max(40, (h - sh) / 2 - 90);
-      ang += (w < 600 ? 0.34 : 0.25) * dt;                     // ~25 s per lap
-      var x = (w - sw) / 2 + rx * Math.cos(ang), y = 110 + ry + ry * Math.sin(ang) + Math.sin(ang * 3) * 10;
-      var dx = x - pos.x, dy = y - pos.y; pos.x = x; pos.y = y;
-      if (Math.abs(dx) > 0.02) pos.dir = dx >= 0 ? 1 : -1;
-      var k = Math.min(1, dt * 5);
-      pos.sx += (pos.dir - pos.sx) * k;                         // eased turn-around
-      var tt = Math.max(-12, Math.min(12, Math.atan2(dy, Math.abs(dx) + 0.4) * 57.3 * pos.dir));
-      pos.tilt += (tt - pos.tilt) * k;
-      fly.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scaleX(" + pos.sx.toFixed(3) + ") rotate(" + (pos.sx < 0 ? -pos.tilt : pos.tilt).toFixed(2) + "deg)";
+      // Realistic flight: Santa crosses the whole sky on a gently rolling path (a long wave plus a little turbulence),
+      // banks with the climb/dive, is smaller when "far", then leaves the screen; a new pass starts after a short pause from the other side.
+      if (pass.t >= pass.dur) {
+        pass.dir = -pass.dir; pass.t = -(1.2 + Math.random() * 3.5); pass.dur = (w < 600 ? 9 : 13) + Math.random() * 4;
+        pass.base = 105 + Math.random() * Math.max(40, h * 0.38); pass.amp = 22 + Math.random() * 46; pass.ph = Math.random() * 6.283;
+        pass.f = 0.9 + Math.random() * 0.9; pass.sc = 0.8 + Math.random() * 0.3; pos.ready = 0; pos.sx = pass.dir;
+      }
+      pass.t += dt;
+      var x, y;
+      if (pass.t < 0) { fly.style.transform = "translate3d(-9999px,0,0)"; x = -9999; y = 0; pos.ready = 0; }
+      else {
+        var u = Math.min(1, pass.t / pass.dur), e = u + 0.035 * Math.sin(u * 6.283), span = w + sw * 2.2;
+        x = pass.dir > 0 ? -sw * 1.1 + span * e : w + sw * 1.1 - span * e;
+        y = pass.base + pass.amp * Math.sin(pass.ph + u * pass.f * 6.283) + 7 * Math.sin(clock * 2.1) + 3 * Math.sin(clock * 5.3) + u * 18;
+        var dx = pos.ready ? x - pos.x : pass.dir, dy = pos.ready ? y - pos.y : 0; pos.x = x; pos.y = y; pos.ready = 1;
+        pos.dir = pass.dir;
+        var k = Math.min(1, dt * 5);
+        pos.sx += (pos.dir - pos.sx) * k;
+        var tt = Math.max(-16, Math.min(16, Math.atan2(dy, Math.abs(dx) + 0.6) * 57.3 * pos.dir * 2.2));
+        pos.tilt += (tt - pos.tilt) * Math.min(1, dt * 3);        // slow bank = weight
+        fly.style.transform = "translate3d(" + x.toFixed(1) + "px," + y.toFixed(1) + "px,0) scale(" + pass.sc.toFixed(2) + ") scaleX(" + pos.sx.toFixed(3) + ") rotate(" + (pos.sx < 0 ? -pos.tilt : pos.tilt).toFixed(2) + "deg)";
+      }
       // Magic-dust sparkles shed from the sleigh tail; they hang in the air and fade (so the flight leaves a real trail)
-      if (clock > nextSp && x > -sw * 0.5 && x < w) {
+      if (clock > nextSp && pass.t >= 0 && x > -sw * 0.5 && x < w) {
         nextSp = clock + 0.07;
         var sp = document.createElement("i"); sp.className = "xm-sp"; sp.setAttribute("aria-hidden", "true");
         var spx = x + sw * (pos.dir > 0 ? 0.1 : 0.9) + (Math.random() * 10 - 5), spy = y + sw * 0.3 + (Math.random() * 14 - 4), spz = 3 + Math.random() * 4;
@@ -275,7 +289,7 @@
         sp.addEventListener("animationend", function () { if (this.parentNode) this.parentNode.removeChild(this); });
         body.appendChild(sp);
       }
-      if (clock > nextDrop && x > 0 && x < w - sw) { dropGift(); nextDrop = clock + 2.8 + Math.random() * 2.2; }
+      if (clock > nextDrop && pass.t >= 0 && x > 0 && x < w - sw) { dropGift(); nextDrop = clock + 2.8 + Math.random() * 2.2; }
       for (var i = gifts.length - 1; i >= 0; i--) {
         var g = gifts[i]; g.age += dt; g.vy = Math.min(95, g.vy + 60 * dt); g.vx *= (1 - 0.8 * dt);
         g.x += (g.vx + Math.sin(g.age * 2.2 + g.ph) * 22) * dt; g.y += g.vy * dt;

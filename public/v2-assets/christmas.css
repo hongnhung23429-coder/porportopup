@@ -177,3 +177,17 @@ body.xm{overflow-x:clip}
 .xm-sp{position:fixed;z-index:21;pointer-events:none;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px rgba(253,224,71,.75);animation:xmSp 1.5s ease-out forwards}
 @keyframes xmSp{0%{transform:translate(0,0) scale(1);opacity:.95}100%{transform:translate(var(--dx),22px) scale(.2);opacity:0}}
 @media (prefers-reduced-motion:reduce){.xm-dg,.xm-sw,.xm-rn{animation:none}}
+
+/* v10: realistic flight details - waving arm, fluttering hat tail + scarf, lantern glow, speed streaks, wind-offset gallop */
+.xm-arm{transform-box:view-box;transform-origin:92px 14px;animation:xmWave 1.1s ease-in-out infinite}
+@keyframes xmWave{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(10deg)}}
+.xm-tail{transform-box:view-box;transform-origin:64px -20px;animation:xmFlt .7s ease-in-out infinite}
+@keyframes xmFlt{0%,100%{transform:rotate(-8deg)}50%{transform:rotate(9deg)}}
+.xm-scarf{transform-box:view-box;transform-origin:66px 6px;animation:xmScarf .5s ease-in-out infinite}
+@keyframes xmScarf{0%,100%{transform:rotate(-5deg) scaleX(1)}50%{transform:rotate(6deg) scaleX(1.08)}}
+.xm-lan{transform-box:view-box;transform-origin:139px 22px;animation:xmLan 1.6s ease-in-out infinite;filter:drop-shadow(0 0 5px rgba(253,224,71,.9))}
+@keyframes xmLan{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+.xm-st{animation:xmSt .45s linear infinite}
+@keyframes xmSt{0%{transform:translateX(0);opacity:.15}50%{opacity:.6}100%{transform:translateX(-26px);opacity:0}}
+.xm-santa .xm-bob{animation-duration:3.1s}
+@media (prefers-reduced-motion:reduce){.xm-arm,.xm-tail,.xm-scarf,.xm-lan,.xm-st{animation:none}}

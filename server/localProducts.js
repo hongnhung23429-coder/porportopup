@@ -251,7 +251,7 @@ function forcedUsernameIds() {
 }
 
 /** Hand-coded (non-API) services hidden from the storefront, admin list and checkout. Code and saved data are kept. */
-export const HIDDEN_LOCAL_IDS = new Set([]); // show all local services in Admin + Home
+export const HIDDEN_LOCAL_IDS = new Set(["robux-login", "roblox-plus", "roblox-gift-card"]); // removed from Home/Admin/checkout (no image); code + saved data kept
 
 
 /** Default pack icon by TikTok category */

@@ -161,6 +161,7 @@ export function limit(name, opts) {
     }
     const r = rateLimit(`${name}:${ip}`, opts);
     if (!r.ok) {
+      console.warn("[rate-limit] bucket=" + name + " ip=" + ip + " " + req.method + " " + String(req.path || "").slice(0, 80) + " retryAfter=" + r.retryAfter + "s");
       res.setHeader("Retry-After", String(r.retryAfter));
       // Repeat offender: many 429s in 10 min on page/api buckets => long progressive ban (4h, 8h, 16h … cap 7d)
       if (name === "page" || name === "api") {
@@ -222,6 +223,7 @@ export function globalApiShield(opts = {}) {
     }
     const r1 = rateLimit(`global:${ip}`, { limit: perMin, windowMs: 60_000 });
     if (!r1.ok) {
+      console.warn("[rate-limit] bucket=api-perMin ip=" + ip + " " + req.method + " " + String(req.path || "").slice(0, 80));
       res.setHeader("Retry-After", String(r1.retryAfter));
       return res.status(429).json({ error: "rate_limited", retryAfter: r1.retryAfter });
     }
@@ -334,6 +336,7 @@ export function siteShield(opts = {}) {
     }
     const r1 = rateLimit(`site:${ip}`, { limit: perMin, windowMs: 60_000 });
     if (!r1.ok) {
+      console.warn("[rate-limit] bucket=site-perMin ip=" + ip + " " + req.method + " " + String(req.path || "").slice(0, 80));
       res.setHeader("Retry-After", String(r1.retryAfter));
       return res.status(429).json({ error: "rate_limited", retryAfter: r1.retryAfter });
     }

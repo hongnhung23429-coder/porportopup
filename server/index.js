@@ -3042,6 +3042,18 @@ function cleanImageUrl(v) {
 }
 
 
+// Which IP does the rate limiter see? If many visitors share one IP (Cloudflare edge), raise TRUST_PROXY to 2 on Render.
+app.get("/api/admin/ip-debug", adminAuth, (req, res) => {
+  res.json({
+    seenByLimiter: req.ip,
+    trustProxy: app.get("trust proxy"),
+    xForwardedFor: req.headers["x-forwarded-for"] || "",
+    cfConnectingIp: req.headers["cf-connecting-ip"] || "",
+    viaCloudflare: !!req.headers["cf-ray"],
+    hint: req.headers["cf-ray"] && String(app.get("trust proxy")) === "1" ? "Cloudflare is in front: set TRUST_PROXY=2 on Render so each visitor gets their own limit" : "",
+  });
+});
+
 app.get("/api/admin/rielpay-test", adminAuth, async (_req, res) => {
   try {
     res.json(await rielPay.diagnose());

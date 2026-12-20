@@ -3055,6 +3055,24 @@ app.get("/api/admin/ip-debug", adminAuth, (req, res) => {
   });
 });
 
+// Telegram login check: which bot + which origin the login popup will use. BotFather /setdomain must be exactly this host, on exactly this bot.
+app.get("/api/admin/tg-login-debug", adminAuth, async (req, res) => {
+  const botId = await resolveTelegramBotId().catch(() => "");
+  let host = String(req.headers["x-forwarded-host"] || req.get("host") || "").split(",")[0].trim();
+  const pubUrl = String(process.env.PUBLIC_SITE_URL || process.env.SITE_URL || "").trim().replace(/\/$/, "");
+  try { if (pubUrl) host = new URL(pubUrl).host; else if (host === "porportopup.com") host = "www.porportopup.com"; } catch {}
+  res.json({
+    botUsername: tg.botUsername ? tg.botUsername() : "",
+    botId,
+    originSentToTelegram: "https://" + host,
+    setDomainInBotFatherMustBe: host,
+    requestHost: req.get("host"),
+    publicSiteUrlEnv: pubUrl,
+    loginReady: !!tg.isLoginReady?.(),
+    hint: "In @BotFather: /setdomain -> choose bot @" + (tg.botUsername ? tg.botUsername() : "?") + " -> send exactly: " + host,
+  });
+});
+
 app.get("/api/admin/rielpay-test", adminAuth, async (_req, res) => {
   try {
     res.json(await rielPay.diagnose());

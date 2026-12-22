@@ -639,20 +639,30 @@ html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 @media (max-width:640px){footer.foot .dev-line{flex-wrap:wrap;font-size:12.5px}}
 
-/* TERMUX-STYLE DEV CREDIT */
-.termux-dev{position:relative;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;column-gap:12px;row-gap:6px;padding:18px 16px 20px;background:linear-gradient(180deg,#050807,#000);border-top:1px solid #1d3a2a;color:#d6d6d6;text-decoration:none;font-family:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-size:14px;box-shadow:inset 0 1px 0 rgba(61,220,132,.18),0 -10px 30px rgba(61,220,132,.06)}
-.termux-dev .tx-ico{grid-row:1;width:30px;height:30px;color:#3ddc84;display:grid;place-items:center;filter:drop-shadow(0 0 7px rgba(61,220,132,.6))}
-.termux-dev .tx-txt{grid-row:1;white-space:nowrap}
-.termux-dev .tx-p{color:#3ddc84;font-weight:700}
+/* DEVELOPER CARD (footer credit) — terminal-style card in the site's blue palette */
+.termux-dev{display:block;padding:22px max(16px,env(safe-area-inset-left,0px)) 26px;background:linear-gradient(180deg,#060f45,#040a30);border-top:1px solid rgba(124,196,255,.18);text-decoration:none;color:#cfe0ff}
+.termux-dev .dc{display:block;max-width:760px;margin:0 auto;border-radius:18px;overflow:hidden;background:rgba(10,20,72,.72);border:1px solid rgba(124,196,255,.28);box-shadow:0 12px 32px rgba(0,0,0,.38),inset 0 1px 0 rgba(255,255,255,.06);transition:transform .2s ease,border-color .2s ease,box-shadow .2s ease}
+.termux-dev:hover .dc{transform:translateY(-2px);border-color:rgba(124,196,255,.55);box-shadow:0 16px 38px rgba(37,99,235,.28),inset 0 1px 0 rgba(255,255,255,.08)}
+.termux-dev .dc-bar{display:flex;align-items:center;gap:6px;padding:9px 14px;background:rgba(255,255,255,.05);border-bottom:1px solid rgba(124,196,255,.14)}
+.termux-dev .dc-bar i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.22)}
+.termux-dev .dc-bar em{margin-left:6px;font:600 11px/1 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;font-style:normal;color:#7d8fc4;letter-spacing:.02em}
+.termux-dev .dc-body{display:flex;align-items:center;gap:14px;padding:16px 18px}
+.termux-dev .dc-ico{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#2563eb,#3b82f6);box-shadow:0 6px 16px rgba(37,99,235,.45)}
+.termux-dev .dc-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:5px}
+.termux-dev .dc-line{font:500 15px/1.4 "JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;color:#cfe0ff;overflow-wrap:anywhere}
+.termux-dev .dc-p{color:#7cc4ff;font-weight:700}
 .termux-dev b{color:#fff}
-.termux-dev .tx-cur{display:inline-block;width:8px;height:15px;background:#3ddc84;margin-left:5px;vertical-align:-2px;animation:txblink 1s steps(1) infinite}
-.termux-dev .tx-sub{flex:0 0 100%;text-align:center;white-space:nowrap;font-size:12px;color:#7d8a82}
-.termux-dev .tx-sub u{color:#3ddc84;text-underline-offset:3px}
-.termux-dev:hover b,.termux-dev:hover .tx-sub u{color:#7dffb2}
+.termux-dev .dc-cur{display:inline-block;width:8px;height:15px;background:#7cc4ff;margin-left:5px;vertical-align:-2px;animation:txblink 1s steps(1) infinite}
+.termux-dev .dc-sub{font-size:13.5px;line-height:1.6;color:#a9bbe6}
+.termux-dev .dc-sub u{color:#7cc4ff;text-underline-offset:3px}
+.termux-dev .dc-cta{flex:none;display:inline-flex;align-items:center;gap:7px;padding:10px 16px;min-height:44px;box-sizing:border-box;border-radius:999px;background:#fff;color:#1d4ed8;font-weight:800;font-size:13.5px;transition:background .2s,transform .2s}
+.termux-dev:hover .dc-cta{background:#7cc4ff;color:#082a6b}
+.termux-dev:hover .dc-cta svg{transform:translateX(2px)}
+.termux-dev .dc-cta svg{transition:transform .2s}
+.termux-dev:focus-visible .dc{border-color:#7cc4ff}
 @keyframes txblink{50%{opacity:0}}
-@media (prefers-reduced-motion:reduce){.termux-dev .tx-cur{animation:none}}
-@media (max-width:640px){.termux-dev{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px));font-size:13px}.termux-dev .tx-sub{padding-left:0}}
-@media (max-width:380px){.termux-dev{font-size:12px;column-gap:9px}.termux-dev .tx-sub{font-size:11px}}
+@media (prefers-reduced-motion:reduce){.termux-dev .dc-cur{animation:none}.termux-dev .dc,.termux-dev .dc-cta,.termux-dev .dc-cta svg{transition:none}.termux-dev:hover .dc{transform:none}}
+@media (max-width:640px){.termux-dev{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}.termux-dev .dc-body{flex-wrap:wrap;padding:14px}.termux-dev .dc-txt{flex:1 1 0}.termux-dev .dc-cta{flex:0 0 100%;justify-content:center}.termux-dev .dc-line{font-size:12.5px}}
 
 /* player card after Check ID (all games) */
 .pl-card{margin-top:12px;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#ecfdf5;border:1.5px solid #86efac;color:#065f46}

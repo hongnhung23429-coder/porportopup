@@ -200,6 +200,20 @@ if (CF_ORIGIN_SECRET) {
 }
 app.use(cookieParser());
 app.use(csrfGuard);
+// Blocked-IP viewer: https://block.<your-domain>/ (subdomain) or /blocked-ips on the main host. Page is a shell; data needs admin login.
+const BLOCK_PAGE = path.join(__dirname, "..", "public", "html", "blocked.html");
+const sendBlockPage = (res) => { res.setHeader("X-Robots-Tag", "noindex, nofollow"); res.setHeader("Cache-Control", "no-store"); res.sendFile(BLOCK_PAGE); };
+app.use((req, res, next) => {
+  if (req.method !== "GET" && req.method !== "HEAD") return next();
+  const host = String(req.hostname || "").toLowerCase();
+  if (host.startsWith("block.")) {
+    if (req.path === "/" || req.path === "/index.html") return sendBlockPage(res);
+    if (req.path.startsWith("/api/")) return next();
+    return res.redirect(302, "/");
+  }
+  next();
+});
+app.get("/blocked-ips", (_req, res) => sendBlockPage(res));
 // DDoS / flood shields on API (stricter) — pair with Cloudflare at edge
 app.use("/api/", globalApiShield({ perMin: 200, burst: 40, burstMs: 5_000 }));
 app.use("/api/", limit("api", { limit: 180, windowMs: 60_000 }));
@@ -2807,6 +2821,15 @@ app.get("/api/admin/security/status", adminAuth, (_req, res) => {
     "5. globalApiShield — stricter /api burst + progressive lock",
     "6. route limit() — login, checkout, pay status",
   ]});
+});
+
+app.post("/api/admin/security/lock-ip", adminAuth, (req, res) => {
+  const ip = String(req.body?.ip || "").trim().slice(0, 64);
+  if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip) || !(ip.includes(".") || ip.includes(":"))) return res.status(400).json({ error: "bad_ip" });
+  if (ip === clientIp(req)) return res.status(400).json({ error: "that_is_your_own_ip" });
+  lockIp(ip, 10 * 365 * 24 * 60, "manual_admin");
+  try { auditLog("admin_lock_ip", { ip }); } catch {}
+  res.json({ ok: true, ip, locked: listLockedIps() });
 });
 
 app.get("/api/admin/security/locked", adminAuth, (_req, res) => {

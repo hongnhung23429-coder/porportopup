@@ -1,0 +1,34 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Blocked IPs · PORPOR TOPUP</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(90% 50% at 80% 0,#1d4ed8 0,transparent 60%),#060f45;color:#e8f0ff;font:15px/1.5 system-ui,Arial,sans-serif;padding:20px 14px}
+.w{max-width:860px;margin:auto}h1{margin:0 0 4px;font-size:24px}.sub{color:#9fb6e8;margin:0 0 18px;font-size:13.5px}
+.card{background:rgba(255,255,255,.07);border:1px solid rgba(120,160,255,.3);border-radius:16px;padding:16px;margin-bottom:14px}
+input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #3b5bc4;background:#0a1650;color:#fff;font:inherit;margin:6px 0}
+button{padding:11px 16px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:inherit;font-weight:700;cursor:pointer}button.red{background:#b91c1c}button.g{background:#334}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:160px;margin:0}
+table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}th{color:#9fb6e8;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
+code{background:#0a1650;padding:2px 7px;border-radius:6px}.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}.perm{background:#7f1d1d;color:#fecaca}.tmp{background:#78350f;color:#fde68a}
+.msg{color:#fca5a5;min-height:20px;font-size:13.5px}.ok{color:#86efac}.scroll{overflow-x:auto}
+</style></head><body><div class="w">
+<h1>🛡 Blocked IPs</h1><p class="sub">PORPOR TOPUP · admin only</p>
+<div id="login" class="card" hidden><b>Admin login</b><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><input id="otp" placeholder="2FA code (if enabled)" inputmode="numeric" autocomplete="one-time-code"><div class="row"><button id="go">Login</button><span class="msg" id="lm"></span></div></div>
+<div id="main" hidden>
+<div class="card"><div class="row"><input id="q" placeholder="Search IP…"><input id="nip" placeholder="Block an IP permanently (e.g. 1.2.3.4)"><button class="red" id="blk">Block</button><button class="g" id="rf">Refresh</button></div><div class="msg" id="mm"></div></div>
+<div class="card"><div id="cnt" class="sub"></div><div class="scroll"><table><thead><tr><th>IP</th><th>Status</th><th>Strikes</th><th>Until</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+</div></div>
+<script>
+(function(){var $=function(i){return document.getElementById(i)},all=[];
+function csrf(){var m=document.cookie.match(/(?:^|; )porpor_csrf=([^;]*)/);return m?decodeURIComponent(m[1]):""}
+function api(u,o){o=o||{};o.credentials="same-origin";o.headers=Object.assign({"Content-Type":"application/json","X-CSRF-Token":csrf()},o.headers||{});return fetch(u,o).then(function(r){return r.json().catch(function(){return{}}).then(function(j){j._s=r.status;return j})})}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function draw(){var q=$("q").value.trim(),rows=all.filter(function(x){return!q||x.ip.indexOf(q)>-1});$("cnt").textContent=all.length+" blocked IP(s)"+(q?" · showing "+rows.length:"");
+$("tb").innerHTML=rows.map(function(x){var p=x.remainingSec>31536000;return"<tr><td><code>"+esc(x.ip)+"</code></td><td><span class='tag "+(p?"perm":"tmp")+"'>"+(p?"PERMANENT":"TEMPORARY")+"</span></td><td>"+x.strikes+"</td><td>"+(p?"never":esc(new Date(x.until).toLocaleString()))+"</td><td><button class='g' data-ip='"+esc(x.ip)+"'>Unblock</button></td></tr>"}).join("")||"<tr><td colspan=5 class=sub>No blocked IPs.</td></tr>"}
+function load(){api("/api/admin/security/locked").then(function(j){if(j._s===401){$("main").hidden=true;$("login").hidden=false;return}$("login").hidden=true;$("main").hidden=false;all=j.locked||[];draw()})}
+$("go").onclick=function(){$("lm").textContent="";api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("pw").value,totp:$("otp").value})}).then(function(j){if(j.ok){$("pw").value="";load()}else $("lm").textContent=j.error==="bad_totp"?"Wrong or missing 2FA code":j.error==="locked"?"Too many tries, wait a while":"Wrong password"})};
+$("pw").onkeydown=$("otp").onkeydown=function(e){if(e.key==="Enter")$("go").click()};
+$("q").oninput=draw;$("rf").onclick=load;
+$("tb").onclick=function(e){var ip=e.target.getAttribute&&e.target.getAttribute("data-ip");if(!ip||!confirm("Unblock "+ip+"?"))return;api("/api/admin/security/unlock-ip",{method:"POST",body:JSON.stringify({ip:ip})}).then(function(j){$("mm").className="msg "+(j.ok?"ok":"");$("mm").textContent=j.ok?"Unblocked "+ip:"Failed ("+(j.error||j._s)+")";load()})};
+$("blk").onclick=function(){var ip=$("nip").value.trim();if(!ip)return;api("/api/admin/security/lock-ip",{method:"POST",body:JSON.stringify({ip:ip})}).then(function(j){$("mm").className="msg "+(j.ok?"ok":"");$("mm").textContent=j.ok?"Blocked "+ip+" permanently":"Failed ("+(j.error||j._s)+")";if(j.ok)$("nip").value="";load()})};
+load();setInterval(function(){if(!document.hidden&&!$("main").hidden)load()},15000);
+})();
+</script></body></html>

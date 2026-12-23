@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261220b";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261223a";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -90,32 +90,82 @@
   // Snowfall (one canvas; paused when hidden, off when reduced-motion or toggled off)
   var cv = document.createElement("canvas"); cv.className = "xm-snow"; cv.setAttribute("aria-hidden", "true");
   var ctx = cv.getContext && cv.getContext("2d"), flakes = [], raf = 0, W = 0, H = 0, on = load() && !reduce;
+  // Pre-rendered flake sprites: crystal (6 arms with side branches), soft round (glow) and tiny dot. Drawn once, blitted every frame.
+  var sprites = [];
+  function sprite(kind, px) {
+    var c = document.createElement("canvas"), n = Math.ceil(px * 2 + 8); c.width = c.height = n;
+    var g = c.getContext("2d"), m = n / 2;
+    if (kind === 0) {                                   // crystal
+      g.translate(m, m); g.lineCap = "round"; g.strokeStyle = "#fff"; g.shadowColor = "rgba(190,225,255,.95)"; g.shadowBlur = px * 0.5;
+      g.lineWidth = Math.max(1, px * 0.13);
+      for (var k = 0; k < 6; k++) {
+        g.save(); g.rotate(k * Math.PI / 3); g.beginPath(); g.moveTo(0, 0); g.lineTo(0, -px);
+        g.moveTo(0, -px * 0.45); g.lineTo(px * 0.28, -px * 0.7); g.moveTo(0, -px * 0.45); g.lineTo(-px * 0.28, -px * 0.7);
+        g.moveTo(0, -px * 0.72); g.lineTo(px * 0.16, -px * 0.88); g.moveTo(0, -px * 0.72); g.lineTo(-px * 0.16, -px * 0.88);
+        g.stroke(); g.restore();
+      }
+      g.beginPath(); g.arc(0, 0, px * 0.12, 0, 6.3); g.fillStyle = "#fff"; g.fill();
+    } else if (kind === 1) {                            // soft round, slightly blue-white
+      var r = g.createRadialGradient(m, m, 0, m, m, px);
+      r.addColorStop(0, "rgba(255,255,255,1)"); r.addColorStop(0.45, "rgba(235,245,255,.85)"); r.addColorStop(1, "rgba(220,238,255,0)");
+      g.fillStyle = r; g.beginPath(); g.arc(m, m, px, 0, 6.3); g.fill();
+    } else {                                            // bokeh (big blurred, near the camera)
+      var q = g.createRadialGradient(m, m, px * 0.2, m, m, px);
+      q.addColorStop(0, "rgba(255,255,255,.55)"); q.addColorStop(0.8, "rgba(230,242,255,.3)"); q.addColorStop(1, "rgba(220,238,255,0)");
+      g.fillStyle = q; g.beginPath(); g.arc(m, m, px, 0, 6.3); g.fill();
+    }
+    return c;
+  }
+  function buildSprites() {
+    sprites = [sprite(0, 11), sprite(1, 6), sprite(2, 15)];
+  }
+  var wind = 0, windT = 0, tPrev = 0, clockS = 0;
   function size() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2);
     W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr;
     if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var n = Math.min(W < 600 ? 26 : 60, Math.round(W / 22));
+    if (!sprites.length) buildSprites();
+    var n = Math.min(W < 600 ? 40 : 90, Math.round(W / 15));
     while (flakes.length < n) flakes.push(mk(true));
     flakes.length = n;
   }
-  function mk(any) { return { x: Math.random() * W, y: any ? Math.random() * H : -8, r: 1 + Math.random() * 2.6, v: 0.5 + Math.random() * 1.1, s: Math.random() * Math.PI * 2, a: 0.45 + Math.random() * 0.45, rot: Math.random() * 3, w: (Math.random() - .5) * .03 }; }
-  function tick() {
+  // Three depth layers: far (small, slow, faint) / mid / near (big, fast, soft). Each flake has its own sway, spin and twinkle.
+  function mk(any) {
+    var z = Math.random(), L = z < 0.5 ? 0 : z < 0.85 ? 1 : 2;           // 0 far, 1 mid, 2 near
+    var size = L === 0 ? 3 + Math.random() * 3 : L === 1 ? 6 + Math.random() * 5 : 11 + Math.random() * 8;
+    var kind = L === 2 ? 2 : (Math.random() < 0.38 ? 0 : 1);
+    if (L === 0 && kind === 0) kind = 1;
+    if (kind === 0) size = 8 + Math.random() * 6;
+    return { x: Math.random() * (W + 80) - 40, y: any ? Math.random() * H : -size - Math.random() * 40, z: L, sz: size, kind: kind,
+      v: L === 0 ? 0.25 + Math.random() * 0.3 : L === 1 ? 0.6 + Math.random() * 0.6 : 1.2 + Math.random() * 0.9,
+      sw: 0.6 + Math.random() * 1.4, sp: Math.random() * 6.28, sf: 0.6 + Math.random() * 1.2,
+      rot: Math.random() * 6.28, rv: (Math.random() - 0.5) * (kind === 0 ? 1.6 : 0.4),
+      a: L === 0 ? 0.35 + Math.random() * 0.25 : L === 1 ? 0.6 + Math.random() * 0.3 : 0.5 + Math.random() * 0.3,
+      tw: Math.random() * 6.28 };
+  }
+  function tick(ts) {
+    var dt = tPrev ? Math.min(0.05, (ts - tPrev) / 1000) : 0.016; tPrev = ts; clockS += dt;
+    // Gentle wind that drifts and gusts now and then
+    windT += dt; wind += (Math.sin(windT * 0.35) * 0.6 + Math.sin(windT * 0.9 + 1.3) * 0.35 - wind) * Math.min(1, dt * 0.8);
     ctx.clearRect(0, 0, W, H);
     for (var i = 0; i < flakes.length; i++) {
-      var f = flakes[i]; f.y += f.v; f.s += 0.012; f.x += Math.sin(f.s) * 0.4;
-      if (f.y > H + 8) flakes[i] = f = mk(false);
-      ctx.globalAlpha = f.a;
-      if (f.r > 2.3) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1; ctx.beginPath(); f.rot += f.w;
-        for (var k = 0; k < 3; k++) { var an = f.rot + k * 1.0472, dx = Math.cos(an) * f.r * 1.7, dy = Math.sin(an) * f.r * 1.7; ctx.moveTo(f.x - dx, f.y - dy); ctx.lineTo(f.x + dx, f.y + dy); }
-        ctx.stroke(); }
-      else { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill(); }
+      var f = flakes[i], k = dt * 60, dz = f.z === 0 ? 0.5 : f.z === 1 ? 1 : 1.7;
+      f.sp += dt * f.sf; f.rot += f.rv * dt; f.y += f.v * k;
+      f.x += (Math.sin(f.sp) * f.sw * 0.35 + wind * dz * 0.9) * k;
+      if (f.y > H + f.sz * 2 || f.x < -60 || f.x > W + 60) { var nf = mk(false); if (f.x < -60) nf.x = W + 20; else if (f.x > W + 60) nf.x = -20; flakes[i] = f = nf; }
+      var fade = Math.min(1, f.y / 60 + 0.2), tw = f.kind === 0 ? 0.8 + 0.2 * Math.sin(clockS * 2.4 + f.tw) : 1;
+      ctx.globalAlpha = f.a * fade * tw;
+      var d = f.sz * 2, img = sprites[f.kind];
+      if (f.kind === 0) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot); ctx.drawImage(img, -d / 2, -d / 2, d, d); ctx.restore(); }
+      else ctx.drawImage(img, f.x - d / 2, f.y - d / 2, d, d);
     }
+    ctx.globalAlpha = 1;
     raf = requestAnimationFrame(tick);
   }
   function run(v) {
     cancelAnimationFrame(raf); raf = 0;
     if (ctx) ctx.clearRect(0, 0, W, H);
-    if (v && ctx && !document.hidden) raf = requestAnimationFrame(tick);
+    tPrev = 0; if (v && ctx && !document.hidden) raf = requestAnimationFrame(tick);
   }
   if (ctx) {
     body.appendChild(cv); size(); run(on);

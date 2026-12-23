@@ -1,28 +1,48 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Blocked IPs · PORPOR TOPUP</title>
 <style>
-*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(90% 50% at 80% 0,#1d4ed8 0,transparent 60%),#060f45;color:#e8f0ff;font:15px/1.5 system-ui,Arial,sans-serif;padding:20px 14px}
-.w{max-width:860px;margin:auto}h1{margin:0 0 4px;font-size:24px}.sub{color:#9fb6e8;margin:0 0 18px;font-size:13.5px}
-.card{background:rgba(255,255,255,.07);border:1px solid rgba(120,160,255,.3);border-radius:16px;padding:16px;margin-bottom:14px}
-input{width:100%;padding:12px 14px;border-radius:12px;border:1px solid #3b5bc4;background:#0a1650;color:#fff;font:inherit;margin:6px 0}
-button{padding:11px 16px;border:0;border-radius:12px;background:#2563eb;color:#fff;font:inherit;font-weight:700;cursor:pointer}button.red{background:#b91c1c}button.g{background:#334}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:160px;margin:0}
-table{width:100%;border-collapse:collapse}th,td{padding:10px 8px;text-align:left;border-bottom:1px solid rgba(255,255,255,.1);font-size:14px}th{color:#9fb6e8;font-size:12px;text-transform:uppercase;letter-spacing:.5px}
-code{background:#0a1650;padding:2px 7px;border-radius:6px}.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:700}.perm{background:#7f1d1d;color:#fecaca}.tmp{background:#78350f;color:#fde68a}
-.msg{color:#fca5a5;min-height:20px;font-size:13.5px}.ok{color:#86efac}.scroll{overflow-x:auto}
+:root{--g:rgba(255,255,255,.07);--bd:rgba(120,160,255,.3);--mut:#9fb6e8}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;color:#e8f0ff;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif;padding:22px 14px 40px;background:radial-gradient(80% 45% at 85% -5%,#2f6bff66,transparent 60%),radial-gradient(60% 40% at 0 100%,#7c3aed40,transparent 60%),linear-gradient(180deg,#0a1668,#060f45 60%,#040a30);background-attachment:fixed}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:repeating-linear-gradient(135deg,rgba(255,255,255,.025) 0 2px,transparent 2px 20px)}
+.w{position:relative;max-width:920px;margin:auto}
+.top{display:flex;align-items:center;gap:14px;margin-bottom:18px}
+.ic{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(135deg,#2f6bff,#7c3aed);box-shadow:0 8px 26px rgba(47,107,255,.5);flex:none}
+.ic svg{width:28px;height:28px;fill:none;stroke:#fff;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+h1{margin:0;font-size:25px;font-weight:800;letter-spacing:-.3px}h1 em{font-style:normal;color:#7dd3fc}.sub{margin:2px 0 0;color:var(--mut);font-size:13px}
+.out{margin-left:auto}
+.card{background:var(--g);border:1px solid var(--bd);border-radius:20px;padding:18px;margin-bottom:14px;backdrop-filter:blur(8px);box-shadow:0 12px 40px rgba(2,6,23,.35)}
+.card>b{display:block;font-size:17px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.st{padding:16px;border-radius:18px;border:1px solid var(--bd);background:linear-gradient(145deg,rgba(47,107,255,.25),rgba(255,255,255,.04))}
+.st small{display:block;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.8px}.st strong{font-size:32px;font-weight:800;line-height:1.2}
+.st.r{background:linear-gradient(145deg,rgba(220,38,38,.3),rgba(255,255,255,.04))}.st.a{background:linear-gradient(145deg,rgba(245,158,11,.28),rgba(255,255,255,.04))}
+input{width:100%;padding:13px 15px;border-radius:14px;border:1px solid #3b5bc4;background:rgba(6,15,69,.8);color:#fff;font:inherit;margin:6px 0;outline:0}input:focus{border-color:#7dd3fc;box-shadow:0 0 0 3px rgba(125,211,252,.2)}
+button{padding:12px 18px;border:0;border-radius:14px;background:linear-gradient(180deg,#2f6bff,#1d4ed8);color:#fff;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 6px 18px rgba(37,99,235,.4);transition:transform .12s}button:hover{transform:translateY(-1px)}
+button.red{background:linear-gradient(180deg,#ef4444,#b91c1c);box-shadow:0 6px 18px rgba(220,38,38,.4)}button.g{background:rgba(255,255,255,.1);box-shadow:none;border:1px solid var(--bd);padding:8px 13px;font-size:13.5px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>input{flex:1;min-width:170px;margin:0}
+.lg{max-width:420px;margin:12vh auto 0;text-align:center}.lg .ic{margin:0 auto 12px;width:64px;height:64px}.lg input{text-align:center}.lg button{width:100%;margin-top:8px}
+table{width:100%;border-collapse:collapse}th,td{padding:12px 10px;text-align:left;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}th{color:var(--mut);font-size:11.5px;text-transform:uppercase;letter-spacing:.8px}tbody tr:hover{background:rgba(255,255,255,.04)}
+code{background:rgba(6,15,69,.9);padding:4px 9px;border-radius:8px;border:1px solid rgba(125,170,255,.25);font-size:13.5px}
+.tag{display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:99px;font-size:12px;font-weight:700}.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 8px currentColor}
+.perm{background:#7f1d1d99;color:#fecaca}.tmp{background:#78350f99;color:#fde68a}
+.msg{color:#fca5a5;min-height:20px;font-size:13.5px;margin-top:6px}.ok{color:#86efac}.scroll{overflow-x:auto}.sub2{color:var(--mut);font-size:13px;margin-bottom:6px}
+.empty{text-align:center;padding:30px 10px;color:var(--mut)}
+@media(max-width:600px){.stats{grid-template-columns:1fr 1fr 1fr;gap:8px}.st{padding:12px}.st strong{font-size:24px}h1{font-size:21px}th:nth-child(3),td:nth-child(3),th:nth-child(4),td:nth-child(4){display:none}.card{padding:12px}th,td{padding:9px 3px}code{font-size:11px;padding:3px 6px;word-break:break-all;display:inline-block;max-width:128px}.tag{font-size:10px;padding:2px 7px;gap:4px}button.g{padding:6px 9px;font-size:12px}.row>input{min-width:100%}}
 </style></head><body><div class="w">
-<h1>🛡 Blocked IPs</h1><p class="sub">PORPOR TOPUP · admin only</p>
-<div id="login" class="card" hidden><b>Admin login</b><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><input id="otp" placeholder="2FA code (if enabled)" inputmode="numeric" autocomplete="one-time-code"><div class="row"><button id="go">Login</button><span class="msg" id="lm"></span></div></div>
+<div id="login" class="lg" hidden><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 12l2.2 2.2L15.5 10"/></svg></div><h1>Blocked <em>IPs</em></h1><p class="sub" style="margin-bottom:16px">PORPOR TOPUP · admin only</p>
+<div class="card"><input id="pw" type="password" placeholder="Admin password" autocomplete="current-password"><input id="otp" placeholder="2FA code (if enabled)" inputmode="numeric" autocomplete="one-time-code"><button id="go">Login</button><div class="msg" id="lm"></div></div></div>
 <div id="main" hidden>
-<div class="card"><div class="row"><input id="q" placeholder="Search IP…"><input id="nip" placeholder="Block an IP permanently (e.g. 1.2.3.4)"><button class="red" id="blk">Block</button><button class="g" id="rf">Refresh</button></div><div class="msg" id="mm"></div></div>
-<div class="card"><div id="cnt" class="sub"></div><div class="scroll"><table><thead><tr><th>IP</th><th>Status</th><th>Strikes</th><th>Until</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
+<div class="top"><div class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6l8-3z"/><path d="M9 9l6 6M15 9l-6 6"/></svg></div><div><h1>Blocked <em>IPs</em></h1><p class="sub">PORPOR TOPUP · security</p></div><button class="g out" id="rf">↻ Refresh</button></div>
+<div class="stats"><div class="st"><small>Total</small><strong id="s1">0</strong></div><div class="st r"><small>Permanent</small><strong id="s2">0</strong></div><div class="st a"><small>Temporary</small><strong id="s3">0</strong></div></div>
+<div class="card"><div class="row"><input id="q" placeholder="🔍 Search IP…"><input id="nip" placeholder="Block an IP permanently (1.2.3.4)"><button class="red" id="blk">Block</button></div><div class="msg" id="mm"></div></div>
+<div class="card"><div id="cnt" class="sub2"></div><div class="scroll"><table><thead><tr><th>IP</th><th>Status</th><th>Strikes</th><th>Until</th><th></th></tr></thead><tbody id="tb"></tbody></table></div></div>
 </div></div>
 <script>
 (function(){var $=function(i){return document.getElementById(i)},all=[];
 function csrf(){var m=document.cookie.match(/(?:^|; )porpor_csrf=([^;]*)/);return m?decodeURIComponent(m[1]):""}
 function api(u,o){o=o||{};o.credentials="same-origin";o.headers=Object.assign({"Content-Type":"application/json","X-CSRF-Token":csrf()},o.headers||{});return fetch(u,o).then(function(r){return r.json().catch(function(){return{}}).then(function(j){j._s=r.status;return j})})}
 function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function draw(){var q=$("q").value.trim(),rows=all.filter(function(x){return!q||x.ip.indexOf(q)>-1});$("cnt").textContent=all.length+" blocked IP(s)"+(q?" · showing "+rows.length:"");
-$("tb").innerHTML=rows.map(function(x){var p=x.remainingSec>31536000;return"<tr><td><code>"+esc(x.ip)+"</code></td><td><span class='tag "+(p?"perm":"tmp")+"'>"+(p?"PERMANENT":"TEMPORARY")+"</span></td><td>"+x.strikes+"</td><td>"+(p?"never":esc(new Date(x.until).toLocaleString()))+"</td><td><button class='g' data-ip='"+esc(x.ip)+"'>Unblock</button></td></tr>"}).join("")||"<tr><td colspan=5 class=sub>No blocked IPs.</td></tr>"}
+function draw(){var q=$("q").value.trim(),rows=all.filter(function(x){return!q||x.ip.indexOf(q)>-1});$("cnt").textContent=(q?"Showing "+rows.length+" of "+all.length:all.length+" blocked IP(s)");var pc=all.filter(function(x){return x.remainingSec>31536000}).length;$("s1").textContent=all.length;$("s2").textContent=pc;$("s3").textContent=all.length-pc;
+$("tb").innerHTML=rows.map(function(x){var p=x.remainingSec>31536000;return"<tr><td><code>"+esc(x.ip)+"</code></td><td><span class='tag "+(p?"perm":"tmp")+"'>"+(p?"PERMANENT":"TEMPORARY")+"</span></td><td>"+x.strikes+"</td><td>"+(p?"never":esc(new Date(x.until).toLocaleString()))+"</td><td><button class='g' data-ip='"+esc(x.ip)+"'>Unblock</button></td></tr>"}).join("")||"<tr><td colspan=5 class=empty>✅ No blocked IPs.</td></tr>"}
 function load(){api("/api/admin/security/locked").then(function(j){if(j._s===401){$("main").hidden=true;$("login").hidden=false;return}$("login").hidden=true;$("main").hidden=false;all=j.locked||[];draw()})}
 $("go").onclick=function(){$("lm").textContent="";api("/api/admin/login",{method:"POST",body:JSON.stringify({password:$("pw").value,totp:$("otp").value})}).then(function(j){if(j.ok){$("pw").value="";load()}else $("lm").textContent=j.error==="bad_totp"?"Wrong or missing 2FA code":j.error==="locked"?"Too many tries, wait a while":"Wrong password"})};
 $("pw").onkeydown=$("otp").onkeydown=function(e){if(e.key==="Enter")$("go").click()};

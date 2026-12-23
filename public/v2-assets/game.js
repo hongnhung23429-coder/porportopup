@@ -294,5 +294,6 @@
     if (!S.game) S.err = cat.ok ? "Game not found." : "Cannot load games. Please try again.";
     else document.title = S.game.name + " · PORPOR TOPUP";
     render();
+    if (S.game && window.V2Guide) window.V2Guide.init(S.game);
   });
 })();

@@ -9,7 +9,7 @@
   var save = function (v) { try { localStorage.setItem(KEY, v ? "1" : "0"); } catch (e) {} };
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var link = document.createElement("link");
-  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261223a";
+  link.rel = "stylesheet"; link.href = "/v2-assets/christmas.css?v=20261225a";
   document.head.appendChild(link);
   body.classList.add("xm");
 
@@ -396,4 +396,45 @@
     var oldDestroy = destroy;
     destroy = function () { clearInterval(bellTimer); cancelAnimationFrame(sraf); gifts.forEach(function (g) { if (g.el.parentNode) g.el.parentNode.removeChild(g.el); }); [fly, sb].forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); }); oldDestroy(); };
   }
+  // ---- Christmas Day only (25 Dec): greeting card on the home page, fireworks, confetti on package taps ----
+  if (forced || Date.now() >= XMAS) (function () {
+    body.classList.add("xm-day");
+    var made = [], fwTimer = 0, FC = ["#fde047", "#f87171", "#4ade80", "#60a5fa", "#f472b6", "#fff"];
+    var spark = function (x, y, n, r) {
+      if (reduce || document.hidden) return;
+      for (var i = 0; i < n; i++) {
+        var p = document.createElement("i"), a = i / n * Math.PI * 2, d = r * (0.6 + Math.random() * 0.5);
+        p.className = "xm-fw"; p.setAttribute("aria-hidden", "true");
+        p.style.cssText = "left:" + x + "px;top:" + y + "px;--c:" + FC[(i + Math.floor(x)) % FC.length] + ";--dx:" + (Math.cos(a) * d).toFixed(0) + "px;--dy:" + (Math.sin(a) * d).toFixed(0) + "px";
+        p.addEventListener("animationend", function () { if (this.parentNode) this.parentNode.removeChild(this); });
+        body.appendChild(p);
+      }
+    };
+    var firework = function () { spark(Math.round(innerWidth * (0.15 + Math.random() * 0.7)), Math.round(innerHeight * (0.15 + Math.random() * 0.3)), 16, 80); };
+    var games = document.getElementById("games");
+    if (games && games.parentNode) {
+      var card = document.createElement("section"); card.className = "xm-day-card";
+      card.innerHTML = '<svg viewBox="0 0 90 100" aria-hidden="true"><path d="M45 12l22 26H56l20 24H62l21 26H7l21-26H14l20-24H23z" fill="#22c55e"/><path d="M45 12l22 26H56l20 24H62l21 26H45z" fill="#16a34a"/><rect x="39" y="88" width="12" height="11" rx="2" fill="#92400e"/><path d="M45 0l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" fill="#fde047"/><g class="xm-l"><circle cx="36" cy="42" r="4" fill="#ef4444"/><circle cx="55" cy="55" r="4" fill="#60a5fa"/><circle cx="30" cy="70" r="4" fill="#fde047"/><circle cx="62" cy="78" r="4" fill="#f472b6"/></g></svg>' +
+        '<div><small>25 December</small><h2>រីករាយថ្ងៃបុណ្យណូអែល</h2><p>PORPOR TOPUP សូមជូនពរអតិថិជនទាំងអស់ សុខភាពល្អ សំណាងល្អ និងលេងហ្គេមសប្បាយៗ</p><button type="button">🎁 បើកកាដូពរជ័យ</button><output aria-live="polite"></output></div>';
+      games.parentNode.insertBefore(card, games); made.push(card);
+      var wishes = ["សូមឲ្យអ្នកឡើង Rank លឿនដូចចិត្ត 🏆", "សូមឲ្យសំណាងពេញមួយឆ្នាំ ✨", "សូមឲ្យក្រុមអ្នក Booyah គ្រប់ប្រកួត 🔥", "សូមឲ្យសុខភាពល្អ និងសប្បាយចិត្ត ❤️", "សូមឲ្យការងារ និងការសិក្សាជោគជ័យ 🌟"], last = -1;
+      var out = card.querySelector("output");
+      card.querySelector("button").addEventListener("click", function () {
+        var k; do { k = Math.floor(Math.random() * wishes.length); } while (k === last); last = k;
+        out.textContent = wishes[k];
+        var b = this.getBoundingClientRect(); spark(Math.round(b.left + b.width / 2), Math.round(b.top), 18, 90);
+      });
+    }
+    var onTap = function (e) {
+      if (e.target.closest && e.target.closest(".pkg,.btn-order,.pay-opt")) spark(Math.round(e.clientX), Math.round(e.clientY), 10, 42);
+    };
+    document.addEventListener("click", onTap, true);
+    if (!reduce) { var n = 0; fwTimer = setInterval(function () { if (++n > 3) { clearInterval(fwTimer); return; } firework(); }, 900); }
+    var prev = destroy;
+    destroy = function () {
+      clearInterval(fwTimer); document.removeEventListener("click", onTap, true); body.classList.remove("xm-day");
+      made.concat(Array.prototype.slice.call(document.querySelectorAll(".xm-fw"))).forEach(function (e) { if (e.parentNode) e.parentNode.removeChild(e); });
+      prev();
+    };
+  })();
 })();

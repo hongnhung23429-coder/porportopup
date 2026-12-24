@@ -330,7 +330,7 @@
     var START = 10; /* day of December when it appears for everyone (Cambodia time) */
     var season = n >= Date.UTC(y, 11, START) - H && n < Date.UTC(y, 11, 26) - H;
     if (f === "0" || (!season && !(q && q[1] === "1"))) return;   // outside the season only an explicit ?xmas=1 preview shows it
-    var s = document.createElement("script"); s.src = "/v2-assets/christmas.js?v=20261223a"; s.defer = true;
+    var s = document.createElement("script"); s.src = "/v2-assets/christmas.js?v=20261225a"; s.defer = true;
     document.head.appendChild(s);
   } catch (e) {}
 })();

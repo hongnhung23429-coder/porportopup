@@ -193,3 +193,25 @@ body.xm{overflow-x:clip}
 @media (prefers-reduced-motion:reduce){.xm-arm,.xm-tail,.xm-scarf,.xm-lan,.xm-st{animation:none}}
 .xm-santa:before,.xm-santa:after{transition:opacity .35s}
 .xm-santa.xm-turning:before,.xm-santa.xm-turning:after{opacity:0}
+
+/* v11: Christmas Day */
+.xm-day-card{position:relative;overflow:hidden;display:flex;align-items:center;gap:16px;margin:0 0 22px;padding:20px 18px 24px;border-radius:20px;color:#fff;border:2px solid #fbbf24;
+  background:radial-gradient(2px 2px at 12% 18%,#fff,transparent),radial-gradient(2px 2px at 78% 12%,#fde68a,transparent),radial-gradient(1.5px 1.5px at 55% 82%,#fff,transparent),radial-gradient(1.5px 1.5px at 92% 60%,#fff,transparent),linear-gradient(135deg,#7f1029,#be123c 55%,#14532d);box-shadow:0 12px 28px rgba(127,16,41,.35)}
+.xm-day-card>svg{width:86px;height:96px;flex:none}
+.xm-day-card small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#fde68a;font-weight:800}
+.xm-day-card h2{margin:2px 0 6px;font:400 24px/1.5 var(--font-display,"Kdam Thmor Pro",sans-serif);color:#fff}
+.xm-day-card p{margin:0 0 12px;font-size:13px;line-height:1.7;opacity:.95}
+.xm-day-card button{border:0;border-radius:999px;padding:10px 18px;background:#fff;color:#9f1239;font:800 13px Lexend,"Kdam Thmor Pro",sans-serif;cursor:pointer;box-shadow:0 4px 0 #fbbf24}
+.xm-day-card button:active{transform:translateY(2px);box-shadow:0 2px 0 #fbbf24}
+.xm-day-card output{display:block;margin-top:10px;font-size:14px;font-weight:700;color:#fde68a;line-height:1.7}
+.xm-day-card output:empty{display:none}
+@media (max-width:480px){.xm-day-card{flex-direction:column;text-align:center}.xm-day-card>svg{width:64px;height:72px}}
+.xm-fw{position:fixed;width:6px;height:6px;margin:-3px;border-radius:50%;pointer-events:none;z-index:61;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:xmFw 1.1s cubic-bezier(.1,.7,.3,1) forwards}
+@keyframes xmFw{0%{transform:translate(0,0) scale(1);opacity:1}100%{transform:translate(var(--dx),calc(var(--dy) + 26px)) scale(.3);opacity:0}}
+/* holly on packs, gold ring on the chosen one, candy-cane edge on the pay box */
+.xm-day .pkg-cell:before{content:"";position:absolute;left:-5px;top:-7px;width:24px;height:24px;z-index:3;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 16C12 8 6 6 2 8c2 6 8 10 14 8z' fill='%2316a34a'/%3E%3Cpath d='M16 16c-1 8 1 12 6 14 4-5 2-11-6-14z' fill='%2315803d'/%3E%3Ccircle cx='15' cy='13' r='4' fill='%23e11d48'/%3E%3Ccircle cx='20' cy='16' r='4' fill='%23be123c'/%3E%3C/svg%3E") no-repeat center/contain}
+.xm-day .pkg-cell.active .pkg{border-color:#fbbf24;box-shadow:0 0 0 4px rgba(251,191,36,.3),0 14px 30px rgba(127,16,41,.25)}
+.xm-day .pay-box{border-top:8px solid transparent;border-image:repeating-linear-gradient(135deg,#dc2626 0 10px,#fff 10px 20px) 8 0 0 0}
+.xm-day .btn-order:not(:disabled){background:linear-gradient(135deg,#dc2626,#9f1239);color:#fff;box-shadow:0 4px 0 #fbbf24}
+@media (prefers-reduced-motion:reduce){.xm-fw{display:none}}

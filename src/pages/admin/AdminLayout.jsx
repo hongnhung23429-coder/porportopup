@@ -27,6 +27,7 @@ export default function AdminLayout({ adminPath = "pp-console" }) {
     { to: `${base}/tiktok-khmer`, icon: "services", km: "TikTok Khmer", en: "TikTok packs", more: true },
     { to: `${base}/prices`, icon: "orders", km: "តាមដានតម្លៃ", en: "Prices", more: true },
     { to: `${base}/customers`, icon: "dashboard", km: "អតិថិជន · Wallet", en: "Customers", more: true },
+    { to: `${base}/resellers`, icon: "star", km: "Resellers", en: "Resellers & prices", more: true },
     { to: `${base}/security`, icon: "settings", km: "សុវត្ថិភាព · Backup", en: "Security", more: true },
   ];
   const TAB_NAV = NAV.filter((n) => !n.more);

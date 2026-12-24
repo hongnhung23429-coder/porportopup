@@ -17,6 +17,7 @@ import SpecialItemsAdmin from "./pages/admin/SpecialItemsAdmin";
 import ServicesAdmin from "./pages/admin/ServicesAdmin";
 import PricesAdmin from "./pages/admin/PricesAdmin";
 import CustomersAdmin from "./pages/admin/CustomersAdmin";
+import ResellersAdmin from "./pages/admin/ResellersAdmin";
 import SecurityAdmin from "./pages/admin/SecurityAdmin";
 import ChatAdmin from "./pages/admin/ChatAdmin";
 import TikTokKhmerAdmin from "./pages/admin/TikTokKhmerAdmin";
@@ -191,6 +192,7 @@ export default function App() {
           <Route path="tiktok-khmer" element={<TikTokKhmerAdmin />} />
           <Route path="prices" element={<PricesAdmin />} />
           <Route path="customers" element={<CustomersAdmin />} />
+          <Route path="resellers" element={<ResellersAdmin />} />
           <Route path="security" element={<SecurityAdmin />} />
           <Route path="chat" element={<ChatAdmin />} />
           <Route path="settings" element={<SettingsAdmin />} />

@@ -41,6 +41,7 @@ try { anajakTopup.bindSettings(() => getSettings()); } catch (_) {}
 import * as khmerSystemPay from "./khmerSystemPay.js";
 import * as liveChat from "./liveChat.js";
 import * as wallet from "./wallet.js";
+import * as tgUsers from "./tgUsers.js";
 import * as khmerTopup from "./khmerTopup.js";
 import * as foxTopup from "./foxTopup.js";
 import { credSource, TOPUP_SECRET_FIELDS, TOPUP_PLAIN_FIELDS } from "./credentials.js";
@@ -1153,7 +1154,9 @@ app.get("/api/catalog", async (req, res) => {
     const tgUser = tg.readTgSession(req.cookies?.porpor_tg);
     const applied = catalog.applyResellerToCatalog(games, settings, tgUser);
     // Short browser/CDN cache — catalog changes are admin-side, 15s is fine
-    res.setHeader("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
+    // Reseller prices are per-user: never let a CDN/shared cache keep them
+    res.setHeader("Cache-Control", applied.isReseller ? "private, no-store" : "public, max-age=15, stale-while-revalidate=60");
+    res.setHeader("Vary", "Cookie");
     res.setHeader("X-Catalog-Ms", String(Date.now() - t0));
     res.json({
       games: applied.games,
@@ -1677,6 +1680,7 @@ app.post("/api/auth/telegram", limit("tglogin", { limit: 20, windowMs: 60_000 })
     return res.status(401).json({ error: v.error || "unauthorized" });
   }
   setTgCookie(res, v.user, req);
+  tgUsers.record(v.user);
   auditLog("tg_login", { tgId: v.user.id, username: v.user.username, ip: clientIp(req) });
   res.json({ ok: true, user: v.user });
 });
@@ -1705,6 +1709,7 @@ fetch('/api/auth/telegram',{method:'POST',credentials:'include',headers:{'Conten
     );
   }
   setTgCookie(res, v.user, req);
+  tgUsers.record(v.user);
   auditLog("tg_login", { tgId: v.user.id, username: v.user.username, ip: clientIp(req), via: "callback" });
   let dest = "/?tg_login=ok";
   try {
@@ -1724,6 +1729,7 @@ fetch('/api/auth/telegram',{method:'POST',credentials:'include',headers:{'Conten
 app.get("/api/auth/me", (req, res) => {
   const user = tg.readTgSession(req.cookies?.porpor_tg);
   if (!user) return res.json({ ok: false, user: null });
+  tgUsers.record(user);
   const w = wallet.getWallet(user);
   res.json({ ok: true, user, wallet: { balance: w.balance } });
 });
@@ -1986,7 +1992,7 @@ app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000
   // Reseller fixed price (USD) when logged-in TG user is in reseller list
   const tgUser = tg.readTgSession(req.cookies?.porpor_tg);
   const isRes = catalog.isResellerUser(settings, tgUser);
-  const fixedRp = isRes ? catalog.resellerFixedPrice(settings, found.pack.id) : null;
+  const fixedRp = isRes ? catalog.resellerFixedPrice(settings, found.pack.id, found.game.id) : null;
   const unitPrice = fixedRp != null ? fixedRp : Number(found.pack.price);
   const unitCost = Number(found.pack.cost) || 0;
   const subtotal = round2(unitPrice * qty);
@@ -2852,6 +2858,31 @@ app.post("/api/admin/logout", (req, res) => {
 
 /** Full data backup (admin only) — download regularly */
 
+// Data for the "pick resellers" admin page (saving goes through PUT /api/admin/settings)
+app.get("/api/admin/resellers", adminAuth, async (_req, res) => {
+  try {
+    const s = getSettings() || {};
+    const games = await catalog.publicCatalog();
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      users: tgUsers.listKnown(listOrders(), wallet.listAll()),
+      resellers: s.resellers || [],
+      prices: s.resellerPrices || {},
+      games: games
+        .map((g) => ({
+          id: String(g.id),
+          name: g.name || g.nameKm || g.id,
+          packs: (g.packs || []).map((p) => ({ id: String(p.id), name: p.name || p.id, price: Number(p.price) || 0 })),
+        }))
+        .filter((g) => g.packs.length),
+    });
+  } catch (e) {
+    console.warn("[admin-resellers]", e.message);
+    res.status(500).json({ error: "load_failed" });
+  }
+});
+
 const WALLET_ID_RE = /^[0-9]{3,20}$/;
 app.get("/api/admin/wallets", adminAuth, (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 32);
@@ -3286,7 +3317,7 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     const src = patch.resellerPrices && typeof patch.resellerPrices === "object" ? patch.resellerPrices : {};
     const out = {};
     for (const [k, v] of Object.entries(src)) {
-      const id = String(k).trim().slice(0, 80);
+      const id = String(k).trim().slice(0, 160);
       const n = Number(v);
       if (!id || !Number.isFinite(n) || n <= 0) continue;
       out[id] = Math.round(n * 100) / 100;

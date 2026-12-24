@@ -1,0 +1,15 @@
+.rs-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.rs-tabs button{padding:12px;border-radius:14px;border:1px solid rgba(128,128,128,.25);background:transparent;color:inherit;font:inherit;cursor:pointer}
+.rs-tabs button.on{background:#2563eb;border-color:#2563eb;color:#fff}
+.rs-add{display:flex;gap:8px;margin-bottom:10px}
+.rs-add input,.rs-search,.rs-price input{padding:11px 12px;border-radius:12px;border:1px solid rgba(128,128,128,.3);background:transparent;color:inherit;font:inherit;min-width:0}
+.rs-add input{flex:1}
+.rs-search{width:100%;margin-bottom:10px}
+.rs-user,.rs-price{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;border:1px solid rgba(128,128,128,.18);margin-bottom:8px}
+.rs-user.on{border-color:#2563eb;background:rgba(37,99,235,.1)}
+.rs-av{flex:none;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff;background:linear-gradient(135deg,#1d4ed8,#38bdf8)}
+.rs-who{flex:1;min-width:0;display:grid}
+.rs-who b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-who small{opacity:.65}
+.rs-who small.rs-warn{opacity:1;color:#d97706}
+.rs-price input{width:110px;text-align:right}

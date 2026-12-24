@@ -1,23 +1,79 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AIcon, BannerManager, DragHandle, GuideEditor, ImageSlot, PageHead, Switch, WideImageSlot, api, arrayMove, toast, usd, useSortable } from "./ui";
+import "./SectionTitles.css";
 
 const blank = { enabled: false, showWhenOff: false, featured: false, famous: false, markup: null, packages: null, packPrices: {}, image: "", banner: "", banners: [], packIcon: "", packImages: {} };
 
-/* Section headings of the package list on the storefront. One line per section: "Original name = Shown title" (emoji allowed). Line order = display order. */
+/* Section headings of the package list on the storefront.
+   Stored as one line per section: "Original name = Shown title" (emoji allowed). Line order = display order. */
+const SECTION_PRESETS = [
+  ["Passes & Membership", "🎟️ កញ្ចប់ Pass"],
+  ["Special Package", "🔥 កញ្ចប់ពិសេស"],
+  ["Double Diamonds", "✨ Diamond ×2"],
+  ["Diamonds", "💎 Diamonds"],
+];
+
+function parseSections(value) {
+  return String(value || "")
+    .split(/\n+/)
+    .map((l) => /^(.+?)\s*=\s*(.*)$/.exec(l.trim()))
+    .filter(Boolean)
+    .map((m) => ({ from: m[1].trim(), to: m[2].trim() }));
+}
+
 function SectionTitlesEditor({ value, onChange }) {
+  const [rows, setRows] = useState(() => parseSections(value));
+  const sent = useRef(value || "");
+
+  // reload rows only when the value was changed from outside this editor
+  useEffect(() => {
+    if ((value || "") !== sent.current) {
+      sent.current = value || "";
+      setRows(parseSections(value));
+    }
+  }, [value]);
+
+  function update(next) {
+    setRows(next);
+    const text = next
+      .filter((r) => r.from.trim() && r.to.trim())
+      .map((r) => `${r.from.trim()} = ${r.to.trim()}`)
+      .join("\n");
+    sent.current = text;
+    onChange(text);
+  }
+
+  const edit = (i, key, v) => update(rows.map((r, j) => (j === i ? { ...r, [key]: v.replace(/[=\n]/g, "") } : r)));
+  const move = (i, d) => update(arrayMove(rows, i, i + d));
+  const unused = SECTION_PRESETS.filter(([from]) => !rows.some((r) => r.from.toLowerCase() === from.toLowerCase()));
+
   return (
-    <label className="ad-form-grid" style={{ display: "block", margin: "0 0 10px" }}>
-      <span style={{ display: "block", fontSize: 12, fontWeight: 700, marginBottom: 4, color: "var(--ad-muted, #89bab8)" }}>
-        ចំណងជើងផ្នែក Package (website) — មួយបន្ទាត់ = មួយផ្នែក: ឈ្មោះដើម = ចំណងជើងថ្មី · លំដាប់ = លំដាប់បង្ហាញ
-      </span>
-      <textarea
-        rows={5}
-        style={{ width: "100%", borderRadius: 10, padding: "8px 10px", fontSize: 13 }}
-        value={value || ""}
-        placeholder={"Passes & Membership = 🎟️ កញ្ចប់ Pass\nSpecial Package = 🔥 កញ្ចប់ពិសេស\nDouble Diamonds = ✨ Diamond ×2\nDiamonds = 💎 Diamonds"}
-        onChange={(e) => onChange(e.target.value)}
-      />
-    </label>
+    <div className="st-box">
+      <div className="st-head">
+        <b>ចំណងជើងផ្នែក Package</b>
+        <small>លំដាប់ខាងក្រោម = លំដាប់លើ website</small>
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} className="st-row">
+          <span className="st-num">{i + 1}</span>
+          <div className="st-fields">
+            <label>ឈ្មោះដើម<input value={r.from} onChange={(e) => edit(i, "from", e.target.value)} placeholder="Diamonds" /></label>
+            <label>បង្ហាញជា<input value={r.to} onChange={(e) => edit(i, "to", e.target.value)} placeholder="💎 Diamonds" /></label>
+          </div>
+          <div className="st-btns">
+            <button type="button" disabled={i === 0} onClick={() => move(i, -1)} aria-label="ឡើងលើ">↑</button>
+            <button type="button" disabled={i === rows.length - 1} onClick={() => move(i, 1)} aria-label="ចុះក្រោម">↓</button>
+            <button type="button" className="del" onClick={() => update(rows.filter((_, j) => j !== i))} aria-label="លុប">×</button>
+          </div>
+        </div>
+      ))}
+      <div className="st-add">
+        {unused.map(([from, to]) => (
+          <button type="button" key={from} onClick={() => update([...rows, { from, to }])}>+ {to}</button>
+        ))}
+        <button type="button" onClick={() => update([...rows, { from: "", to: "" }])}>+ ផ្សេងទៀត</button>
+      </div>
+    </div>
   );
 }
 

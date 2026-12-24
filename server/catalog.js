@@ -453,15 +453,17 @@ export function isResellerUser(settings, tgUser) {
     if (r && r.active === false) return false;
     const ru = String(r.username || "").toLowerCase().replace(/^@/, "");
     const rid = Number(r.telegramId) || 0;
-    if (tid && rid && tid === rid) return true;
+    // A saved ID wins: a username can be changed and then taken by someone else
+    if (rid) return tid === rid;
     if (uname && ru && uname === ru) return true;
     return false;
   });
 }
 
-export function resellerFixedPrice(settings, packId) {
+export function resellerFixedPrice(settings, packId, gameId) {
   const map = settings?.resellerPrices || {};
-  const v = Number(map[String(packId)]);
+  // "gameId:packId" first; plain packId kept for prices saved before
+  const v = Number(map[`${gameId}:${packId}`] ?? map[String(packId)]);
   return Number.isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : null;
 }
 
@@ -470,7 +472,7 @@ export function applyResellerToCatalog(games, settings, tgUser) {
   const out = (games || []).map((g) => ({
     ...g,
     packs: (g.packs || []).map((p) => {
-      const rp = resellerFixedPrice(settings, p.id);
+      const rp = resellerFixedPrice(settings, p.id, g.id);
       if (rp == null) return p;
       return { ...p, price: rp, resellerPrice: true, retailPrice: p.price };
     }),

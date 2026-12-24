@@ -5,12 +5,25 @@ import "./Resellers.css";
 const clean = (u) => String(u || "").trim().replace(/^@/, "").toLowerCase();
 const match = (r, u) => (r.telegramId ? String(r.telegramId) === u.id : !!r.username && clean(r.username) === u.username);
 
+/** Profile photo from Telegram, falling back to the public userpic, then the first letter. */
+function Avatar({ u }) {
+  const sources = [u.photo, u.username && `https://t.me/i/userpic/320/${u.username}.jpg`].filter(Boolean);
+  const [i, setI] = useState(0);
+  return (
+    <span className="rs-av">
+      {(u.name || u.username || "?").slice(0, 1).toUpperCase()}
+      {sources[i] ? <img src={sources[i]} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setI(i + 1)} /> : null}
+    </span>
+  );
+}
+
 export default function ResellersAdmin() {
   const [data, setData] = useState(null);
   const [picked, setPicked] = useState([]); // resellers
   const [prices, setPrices] = useState({}); // "gameId:packId" -> string
   const [tab, setTab] = useState("users");
   const [q, setQ] = useState("");
+  const [only, setOnly] = useState(false); // show resellers only
   const [name, setName] = useState("");
   const [gameId, setGameId] = useState("");
   const [dirty, setDirty] = useState(false);
@@ -54,9 +67,10 @@ export default function ResellersAdmin() {
       .map((r) => ({ id: r.telegramId ? String(r.telegramId) : "", username: clean(r.username), name: "", r }));
     const s = clean(q);
     return [...extra, ...list]
+      .filter((u) => !only || u.r)
       .filter((u) => !s || u.username.includes(s) || u.id.includes(s) || (u.name || "").toLowerCase().includes(s))
       .sort((a, b) => Number(!!b.r) - Number(!!a.r));
-  }, [data, picked, q]);
+  }, [data, picked, q, only]);
 
   function toggle(u) {
     setPicked((list) =>
@@ -119,15 +133,20 @@ export default function ResellersAdmin() {
                 <button type="submit" className="ad-btn primary">+ បន្ថែម</button>
               </form>
               <input className="rs-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ស្វែងរកឈ្មោះ, username ឬ ID…" />
+              <div className="rs-chips">
+                <button type="button" className={only ? "" : "on"} onClick={() => setOnly(false)}>ទាំងអស់</button>
+                <button type="button" className={only ? "on" : ""} onClick={() => setOnly(true)}>★ Reseller ({picked.length})</button>
+              </div>
               {rows.map((u) => (
                 <div key={u.id || u.username} className={u.r ? "rs-user on" : "rs-user"}>
-                  <span className="rs-av">{(u.username || u.name || "?").slice(0, 1).toUpperCase()}</span>
+                  <Avatar u={u} />
                   <span className="rs-who">
-                    <b>{u.username ? `@${u.username}` : u.name || "(គ្មាន username)"}</b>
+                    <b>{u.name || (u.username ? `@${u.username}` : "(គ្មានឈ្មោះ)")}</b>
+                    {u.username ? <a href={`https://t.me/${u.username}`} target="_blank" rel="noopener noreferrer">@{u.username}</a> : null}
                     <small>{u.id ? `ID ${u.id}` : "មិនទាន់ Login"}</small>
                   </span>
-                  <button type="button" className={u.r ? "ad-btn soft" : "ad-btn primary"} onClick={() => toggle(u)}>
-                    {u.r ? "ដកចេញ" : "រើស"}
+                  <button type="button" className={u.r ? "rs-pick on" : "rs-pick"} onClick={() => toggle(u)} aria-label={u.r ? "ដកចេញពី reseller" : "រើសជា reseller"}>
+                    {u.r ? "✓ Reseller" : "+ រើស"}
                   </button>
                 </div>
               ))}

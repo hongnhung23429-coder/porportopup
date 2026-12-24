@@ -25,10 +25,11 @@ export function record(user) {
   const prev = all[id];
   const username = clean(user.username);
   const name = [user.first_name || user.firstName, user.last_name || user.lastName].filter(Boolean).join(" ").slice(0, 80);
+  const photo = /^https:\/\//.test(user.photo_url || "") ? String(user.photo_url).slice(0, 400) : prev?.photo || "";
   const now = Date.now();
   // skip the disk write when nothing changed recently
-  if (prev && prev.username === username && now - prev.seenAt < 3_600_000) return;
-  all[id] = { username, name: name || prev?.name || "", seenAt: now };
+  if (prev && prev.username === username && prev.photo === photo && now - prev.seenAt < 3_600_000) return;
+  all[id] = { username, name: name || prev?.name || "", photo, seenAt: now };
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
     fs.writeFileSync(FILE + ".tmp", JSON.stringify(all));

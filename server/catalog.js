@@ -3,7 +3,7 @@
  * Admin chooses which games / packages to sell + markup (Admin → Services).
  */
 import { getSettings } from "./store.js";
-import { cleanGuide, publicGuide, cleanSections } from "./guide.js";
+import { cleanGuide, publicGuide, cleanSections, cleanSection } from "./guide.js";
 import * as khmerTopup from "./khmerTopup.js";
 import * as foxTopup from "./foxTopup.js";
 import * as bay2game from "./bay2game.js";
@@ -178,6 +178,7 @@ export async function storefront() {
           price,
           cost,
           category: p.category,
+          section: cleanSection(s?.packSections?.[pid]),
           bonus: (s && s.packBonus?.[pid]) || p.bonus || "",
           tag: (s && s.packTags?.[pid]) || p.tag || "",
           image: (s && (s.packImages?.[p.id] || s.packIcon)) || p.image || "",
@@ -401,6 +402,11 @@ export function sanitizeSelection(input) {
       return m;
     };
     const packTags = cleanLabels(v?.packTags);
+    const packSections = {};
+    for (const [pid, txt] of Object.entries(v?.packSections || {}).slice(0, 2000)) {
+      const t = cleanSection(txt);
+      if (t && String(pid).length <= 80) packSections[String(pid)] = t;
+    }
     const packBonus = cleanLabels(v?.packBonus);
     const packPrices = {};
     for (const [pid, pr] of Object.entries(v?.packPrices || {}).slice(0, 2000)) {
@@ -427,6 +433,7 @@ export function sanitizeSelection(input) {
       packImages,
       packTags,
       packBonus,
+      packSections,
       safetyGuide: cleanGuide(v?.safetyGuide),
       sectionTitles: cleanSections(v?.sectionTitles),
       notesKm: notesKm || undefined,
@@ -517,6 +524,7 @@ export async function foxStorefront() {
         ...p,
         id: pid,
         foxId: p.foxId || pid,
+        section: cleanSection(s?.packSections?.[pid]),
         price,
         cost,
         bonus: s?.packBonus?.[pid] || p.bonus || "",
@@ -589,6 +597,7 @@ export async function b2gStorefront() {
           ...p,
           id: pid,
           b2gId: pid,
+          section: cleanSection(s.packSections?.[pid]),
           price,
           cost,
           bonus: s.packBonus?.[pid] || "",
@@ -660,6 +669,7 @@ export async function anajakStorefront() {
           ...p,
           id: pid,
           productscode: p.productscode || pid,
+          section: cleanSection(s?.packSections?.[pid]),
           price,
           cost,
           bonus: s?.packBonus?.[pid] || p.bonus || "",

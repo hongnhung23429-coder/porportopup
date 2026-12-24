@@ -77,6 +77,48 @@ function SectionTitlesEditor({ value, onChange }) {
   );
 }
 
+/* Tick packages, type a heading, apply: those packages appear together under it on the storefront. */
+function PackSectionPicker({ packs, value, onApply }) {
+  const [sel, setSel] = useState([]);
+  const [title, setTitle] = useState("");
+  const groups = {};
+  packs.forEach((p) => {
+    const t = value[p.id];
+    if (t) (groups[t] = groups[t] || []).push(p.id);
+  });
+  const toggle = (id) => setSel((l) => (l.includes(id) ? l.filter((x) => x !== id) : [...l, id]));
+  const apply = (ids, t) => {
+    onApply(ids, t.trim());
+    setSel([]);
+    setTitle("");
+  };
+
+  return (
+    <details className="st-box">
+      <summary><b>ដាក់ចំណងជើងឲ្យកញ្ចប់</b> <small>រើសកញ្ចប់ ហើយដាក់ឈ្មោះ</small></summary>
+      {Object.entries(groups).map(([t, ids]) => (
+        <div key={t} className="st-group">
+          <span><b>{t}</b> · {ids.length} កញ្ចប់</span>
+          <button type="button" onClick={() => { setSel(ids); setTitle(t); }}>កែ</button>
+          <button type="button" className="del" onClick={() => apply(ids, "")}>លុបចំណងជើង</button>
+        </div>
+      ))}
+      <div className="st-picks">
+        {packs.map((p) => (
+          <label key={p.id} className={sel.includes(p.id) ? "st-pick on" : "st-pick"}>
+            <input type="checkbox" checked={sel.includes(p.id)} onChange={() => toggle(p.id)} />
+            <span>{p.name}{value[p.id] ? <small>{value[p.id]}</small> : null}</span>
+          </label>
+        ))}
+      </div>
+      <div className="st-apply">
+        <input value={title} maxLength={40} onChange={(e) => setTitle(e.target.value)} placeholder="ចំណងជើង ឧ. 🔥 ពេញនិយម" />
+        <button type="button" disabled={!sel.length || !title.trim()} onClick={() => apply(sel, title)}>ដាក់ ({sel.length})</button>
+      </div>
+    </details>
+  );
+}
+
 function sellPrice(cost, markup) {
   return Math.ceil(cost * (1 + (Number(markup) || 0) / 100) * 100 - 1e-9) / 100;
 }
@@ -215,6 +257,15 @@ function GameCard({ g, s, defaultMarkup, isOpen, onToggleOpen, patch }) {
             onChange={(e) => patch(g.slug, { notesKm: e.target.value, notesEn: e.target.value })}
           />
         </label>
+        <PackSectionPicker
+          packs={g.packs.filter((p) => chosen.has(p.id)).map((p) => ({ id: p.id, name: p.name }))}
+          value={s.packSections || {}}
+          onApply={(ids, t) => {
+            const next = { ...(s.packSections || {}) };
+            ids.forEach((id) => { if (t) next[id] = t; else delete next[id]; });
+            patch(g.slug, { packSections: next });
+          }}
+        />
         <SectionTitlesEditor value={s.sectionTitles} onChange={(v) => patch(g.slug, { sectionTitles: v })} />
         <GuideEditor value={s.safetyGuide} onChange={(v) => patch(g.slug, { safetyGuide: v })} />
       </div>
@@ -789,6 +840,11 @@ function LocalServicesPanel() {
                             />
                           </label>
 
+                          <PackSectionPicker
+                            packs={(p.packs || []).map((x) => ({ id: x.id, name: x.name }))}
+                            value={Object.fromEntries((p.packs || []).filter((x) => x.section).map((x) => [x.id, x.section]))}
+                            onApply={(ids, t) => updateAt(i, { packs: (p.packs || []).map((x) => (ids.includes(x.id) ? { ...x, section: t } : x)) })}
+                          />
                           <SectionTitlesEditor value={p.sectionTitles} onChange={(v) => updateAt(i, { sectionTitles: v })} />
                           <GuideEditor value={p.safetyGuide} onChange={(v) => updateAt(i, { safetyGuide: v })} />
                         </div>

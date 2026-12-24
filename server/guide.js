@@ -32,6 +32,11 @@ export function cleanGuide(sg, { defaultEnabled = false } = {}) {
 }
 
 /** Admin-edited section headings for the package list: one "Original name = Shown title" per line (order = display order). */
+/** Admin-chosen section heading for one pack. */
+export function cleanSection(v) {
+  return String(v ?? "").replace(/[<>"'\n\r]/g, " ").trim().slice(0, 40);
+}
+
 export function cleanSections(v) {
   return String(v ?? "").replace(/[<>]/g, "").split(/\n+/).map((l) => l.trim().slice(0, 90)).filter(Boolean).slice(0, 20).join("\n");
 }

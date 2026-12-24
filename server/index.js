@@ -1,5 +1,5 @@
 import express from "express";
-import { cleanGuide, cleanSections } from "./guide.js";
+import { cleanGuide, cleanSections, cleanSection } from "./guide.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -3424,6 +3424,7 @@ app.put("/api/admin/local-products", adminAuth, (req, res) => {
             category: (String(p.category || "").trim().toLowerCase() === "gift card" ? "Roblox" : String(p.category || "Roblox")),
             bonus: p.bonus ? String(p.bonus).trim().slice(0, 24) : "",
             tag: p.tag ? String(p.tag).trim().slice(0, 24) : "",
+            section: cleanSection(p.section),
             image: img,
           };
         })

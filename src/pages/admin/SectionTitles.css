@@ -1,3 +1,4 @@
+.st-box,.st-box *{box-sizing:border-box}
 .st-box{border:1px solid rgba(128,128,128,.25);border-radius:16px;padding:12px;margin:0 0 12px;display:grid;gap:10px}
 .st-head{display:grid}.st-head small{opacity:.65}
 .st-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:14px;background:rgba(128,128,128,.08)}
@@ -12,3 +13,18 @@
 .st-add{display:flex;flex-wrap:wrap;gap:8px}
 .st-add button{padding:8px 14px;border-radius:999px;border:1.5px dashed rgba(37,99,235,.7);background:transparent;color:inherit;font:inherit;font-size:13px;cursor:pointer}
 @media (max-width:560px){.st-row{flex-wrap:wrap}.st-fields{grid-template-columns:1fr;flex-basis:calc(100% - 40px)}.st-btns{margin-left:auto}}
+.st-box summary{cursor:pointer}.st-box summary small{opacity:.65;margin-left:6px}
+.st-group{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px;border-radius:12px;background:rgba(37,99,235,.14)}
+.st-group span{flex:1;min-width:140px}
+.st-group button{padding:6px 12px;border-radius:999px;border:1px solid rgba(128,128,128,.4);background:transparent;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.st-group button.del{color:#ef4444}
+.st-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;max-height:320px;overflow:auto}
+.st-pick{display:flex;align-items:center;gap:8px;padding:10px;border-radius:12px;border:1.5px solid rgba(128,128,128,.3);cursor:pointer;font-size:13px;min-width:0}
+.st-pick.on{border-color:#2563eb;background:rgba(37,99,235,.16)}
+.st-pick input{flex:none;width:18px;height:18px}
+.st-pick span{display:grid;min-width:0;overflow-wrap:anywhere}
+.st-pick small{color:#3b82f6}
+.st-apply{display:flex;gap:8px}
+.st-apply input{flex:1;min-width:0;padding:11px 12px;border-radius:12px;border:1px solid rgba(128,128,128,.35);background:transparent;color:inherit;font:inherit}
+.st-apply button{flex:none;padding:0 18px;border-radius:12px;border:0;background:#2563eb;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.st-apply button:disabled{opacity:.4;cursor:default}

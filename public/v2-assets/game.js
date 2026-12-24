@@ -32,7 +32,10 @@
     // Sections like "Passes & Membership / Special Package / Double Diamonds / Diamonds": a supplier category is kept when it is
     // specific; generic or missing ones ("Packages", "Diamond"...) are sorted by what the package name says.
     var GENERIC = /^(|packages?|diamonds?|default|other|others|general|all)$/i;
+    var picked = {}; // headings the admin assigned to packs
     function smartCat(p) {
+      var own = String(p.section || "").trim();
+      if (own) { picked[own] = true; return own; }
       var raw = String(p.category || "").trim();
       if (raw && !GENERIC.test(raw)) return raw;
       var n = String(p.name || "").toLowerCase();
@@ -54,10 +57,11 @@
       var ta = TO.indexOf(String(a[0]).toLowerCase()), tb = TO.indexOf(String(b[0]).toLowerCase());
       if (ta >= 0 || tb >= 0) return ta >= 0 && tb >= 0 ? ta - tb : ta >= 0 ? -1 : 1;
       var ra = RANK[String(a[0]).toLowerCase()] || 0, rb = RANK[String(b[0]).toLowerCase()] || 0;
+      if (picked[a[0]] || picked[b[0]]) return picked[a[0]] && picked[b[0]] ? a[1] - b[1] : picked[a[0]] ? -1 : 1;
       return ra && rb ? ra - rb : ra ? -1 : rb ? 1 : a[1] - b[1];
     }).map(function (x) { return x[0]; });
     return order.map(function (k) {
-      var lk = String(k).toLowerCase(), title = TT[lk] || ((EMO[lk] ? EMO[lk] + " " : "") + String(k).toUpperCase());
+      var lk = String(k).toLowerCase(), title = TT[lk] || (picked[k] ? k : (EMO[lk] ? EMO[lk] + " " : "") + String(k).toUpperCase());
       return '<div class="cat-bar"><h3>' + E(title) + '</h3><span class="dash"></span><span class="cnt">' + groups[k].length + '</span></div><div class="pkg-grid">' +
         groups[k].map(function (p, i) {
           var out = p.inStock === false, sel = S.pack && String(S.pack.id) === String(p.id);

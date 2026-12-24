@@ -14,6 +14,7 @@ import "./natsu-port.css";
 import "./falling-petals.css";
 import "./messenger-chat.css";
 import "./porpor-ux-v2.css";
+import "./game-shine.css";
 
 createRoot(document.getElementById("root")).render(
   <StrictMode>

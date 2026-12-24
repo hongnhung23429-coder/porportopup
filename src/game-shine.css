@@ -1,0 +1,366 @@
+:root,
+html.dark,
+html:not(.dark) {
+  --game-navy: #090b24;
+  --game-navy-2: #11143a;
+  --game-surface: rgba(18, 20, 58, 0.94);
+  --game-surface-soft: rgba(26, 29, 78, 0.88);
+  --game-purple: #9d4edd;
+  --game-violet: #7c3cff;
+  --game-cyan: #22d3ee;
+  --game-ink: #f7f8ff;
+  --game-muted: #bac4df;
+  --game-line: rgba(146, 112, 255, 0.48);
+  --bg: var(--game-navy);
+  --bg2: #12143b;
+  --surface: var(--game-surface);
+  --ink: var(--game-ink);
+  --muted: var(--game-muted);
+  --line: var(--game-line);
+  --primary: #8958ff;
+  --primary-2: #22d3ee;
+  --navy: #090b24;
+  --card: var(--game-surface);
+  --shadow: 0 18px 45px rgba(3, 4, 27, 0.48);
+  --radius: 16px;
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+  background:
+    radial-gradient(circle at 12% 8%, rgba(124, 60, 255, 0.16), transparent 28rem),
+    radial-gradient(circle at 88% 18%, rgba(34, 211, 238, 0.10), transparent 26rem),
+    linear-gradient(145deg, #070820 0%, #0d102e 48%, #090b24 100%) !important;
+  background-attachment: fixed;
+  color: var(--game-ink) !important;
+}
+
+body {
+  color: var(--game-ink);
+}
+
+.header,
+.site-header {
+  background:
+    linear-gradient(90deg, rgba(9, 11, 36, 0.96), rgba(18, 20, 58, 0.94)) !important;
+  border-bottom: 1px solid rgba(34, 211, 238, 0.16) !important;
+  box-shadow:
+    0 8px 28px rgba(3, 4, 27, 0.42),
+    0 1px 0 rgba(157, 78, 221, 0.12) inset !important;
+  backdrop-filter: blur(16px);
+}
+
+.header-search-pill,
+.lang-btn,
+.header-lang,
+.pill,
+.icon-btn.ghost,
+.header-user-btn,
+.natsu-login-btn {
+  border-color: rgba(144, 132, 255, 0.38) !important;
+  box-shadow: 0 8px 22px rgba(7, 8, 32, 0.24);
+  transition:
+    transform 180ms ease,
+    border-color 180ms ease,
+    background 180ms ease,
+    box-shadow 180ms ease,
+    filter 180ms ease;
+}
+
+.header-search-pill:hover,
+.lang-btn:hover,
+.header-lang:hover,
+.pill:hover,
+.icon-btn.ghost:hover,
+.header-user-btn:hover,
+.natsu-login-btn:hover {
+  border-color: rgba(34, 211, 238, 0.68) !important;
+  box-shadow:
+    0 10px 24px rgba(3, 4, 27, 0.36),
+    0 0 18px rgba(34, 211, 238, 0.12);
+}
+
+.natsu-home .game-card,
+.game-grid .game-card,
+.game-card,
+.game-card.sf-card,
+a.game-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    linear-gradient(var(--game-surface), var(--game-surface)) padding-box,
+    linear-gradient(135deg, rgba(157, 78, 221, 0.82), rgba(34, 211, 238, 0.38), rgba(124, 60, 255, 0.76)) border-box !important;
+  border: 1px solid transparent !important;
+  border-radius: 16px !important;
+  color: var(--game-ink) !important;
+  box-shadow:
+    0 12px 32px rgba(3, 4, 27, 0.46),
+    0 0 18px rgba(124, 60, 255, 0.06) inset;
+  transition:
+    transform 220ms cubic-bezier(.2,.75,.25,1),
+    box-shadow 220ms ease,
+    border-radius 220ms ease,
+    filter 220ms ease;
+  will-change: transform;
+}
+
+.game-card::before {
+  content: "";
+  position: absolute;
+  z-index: 3;
+  top: -35%;
+  bottom: -35%;
+  left: -75%;
+  width: 44%;
+  transform: rotate(18deg);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.16),
+    transparent
+  );
+  opacity: 0.72;
+  pointer-events: none;
+  animation: game-card-shine 5.8s ease-in-out infinite;
+}
+
+.game-card > * {
+  position: relative;
+  z-index: 4;
+}
+
+.natsu-home .game-card:hover:not(.disabled),
+.game-grid .game-card:hover:not(.disabled),
+.game-card:hover:not(.disabled),
+.game-card.sf-card:hover:not(.disabled),
+a.game-card:hover:not(.disabled) {
+  transform: translateY(-5px) scale(1.012);
+  box-shadow:
+    0 20px 42px rgba(3, 4, 27, 0.58),
+    0 0 24px rgba(34, 211, 238, 0.12),
+    0 0 18px rgba(157, 78, 221, 0.10) inset;
+  filter: saturate(1.08);
+}
+
+.game-card:active:not(.disabled),
+a.game-card:active:not(.disabled) {
+  transform: translateY(-1px) scale(0.985);
+  transition-duration: 70ms;
+}
+
+.game-card .game-name,
+.game-card .sf-name,
+.game-card h3,
+.game-card h4 {
+  color: var(--game-ink) !important;
+  text-shadow: 0 1px 10px rgba(4, 5, 29, 0.42);
+}
+
+.game-card .game-from,
+.game-card .game-sub,
+.game-card .sf-sub,
+.game-card p,
+.game-card small {
+  color: var(--game-muted) !important;
+}
+
+.game-card-art,
+.game-tile,
+.game-card .game-tile,
+.game-card-visual {
+  background:
+    radial-gradient(circle at 50% 20%, rgba(124, 60, 255, 0.18), transparent 60%),
+    rgba(7, 8, 32, 0.58) !important;
+  border-radius: 12px;
+}
+
+.game-badge,
+.hot-badge,
+.game-badge.hot,
+.natsu-home .game-badge {
+  border: 1px solid rgba(34, 211, 238, 0.42);
+  background: linear-gradient(135deg, #7c3cff, #22d3ee) !important;
+  color: #07111d !important;
+  box-shadow: 0 6px 16px rgba(34, 211, 238, 0.22);
+  text-shadow: none;
+}
+
+.btn.bg-brand,
+.bg-brand,
+button.bg-brand,
+a.bg-brand,
+.natsu-login-btn,
+.header-user-btn,
+.tg-login-btn,
+.game-card .game-cta.on,
+.game-card .buy,
+.drawer-login-btn {
+  background:
+    linear-gradient(110deg, #6d28d9, #8b5cf6, #0891b2, #6d28d9) !important;
+  background-size: 260% 100% !important;
+  border: 1px solid rgba(196, 181, 253, 0.44) !important;
+  color: #ffffff !important;
+  box-shadow:
+    0 10px 24px rgba(76, 29, 149, 0.34),
+    0 0 18px rgba(34, 211, 238, 0.10) inset;
+  animation: game-button-flow 4.5s linear infinite;
+  transition:
+    transform 180ms cubic-bezier(.2,.75,.25,1),
+    box-shadow 180ms ease,
+    filter 180ms ease,
+    border-color 180ms ease;
+}
+
+.btn.bg-brand:hover,
+.bg-brand:hover,
+button.bg-brand:hover,
+a.bg-brand:hover,
+.natsu-login-btn:hover,
+.header-user-btn:hover,
+.tg-login-btn:hover,
+.game-card .game-cta.on:hover,
+.game-card .buy:hover,
+.drawer-login-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(103, 232, 249, 0.78) !important;
+  box-shadow:
+    0 14px 28px rgba(76, 29, 149, 0.42),
+    0 0 18px rgba(34, 211, 238, 0.20);
+  filter: brightness(1.08) saturate(1.08);
+}
+
+.btn.bg-brand:active,
+.bg-brand:active,
+button.bg-brand:active,
+a.bg-brand:active,
+.natsu-login-btn:active,
+.header-user-btn:active,
+.tg-login-btn:active,
+.game-card .game-cta.on:active,
+.game-card .buy:active,
+.drawer-login-btn:active {
+  transform: translateY(1px) scale(0.98);
+  transition-duration: 70ms;
+}
+
+.btn-soft,
+.btn-ghost,
+.icon-btn,
+.drawer-link,
+.header-nav-link,
+.section-more {
+  transition:
+    transform 180ms ease,
+    color 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.btn-soft:hover,
+.btn-ghost:hover,
+.icon-btn:hover,
+.drawer-link:hover,
+.section-more:hover {
+  border-color: rgba(34, 211, 238, 0.42) !important;
+  box-shadow: 0 8px 20px rgba(3, 4, 27, 0.28);
+  color: #67e8f9 !important;
+}
+
+.section-head h1,
+.section-head h2,
+.sec-title,
+.game-name,
+.page-title,
+.natsu-home h1,
+.natsu-home h2 {
+  color: var(--game-ink) !important;
+  text-shadow: 0 2px 18px rgba(124, 60, 255, 0.10);
+}
+
+.section-sub,
+.count,
+.game-from,
+.muted,
+.text-muted {
+  color: var(--game-muted) !important;
+}
+
+input,
+textarea,
+select {
+  color: var(--game-ink);
+  background-color: rgba(13, 15, 47, 0.92);
+  border-color: rgba(146, 112, 255, 0.34);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #8f99b8;
+  opacity: 1;
+}
+
+@keyframes game-card-shine {
+  0%, 18% {
+    transform: translateX(-20%) rotate(18deg);
+  }
+  58%, 100% {
+    transform: translateX(430%) rotate(18deg);
+  }
+}
+
+@keyframes game-button-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 260% 50%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-card,
+  .game-card::before,
+  .btn.bg-brand,
+  .bg-brand,
+  button.bg-brand,
+  a.bg-brand,
+  .natsu-login-btn,
+  .header-user-btn,
+  .tg-login-btn,
+  .game-card .game-cta.on,
+  .game-card .buy,
+  .drawer-login-btn,
+  .header-search-pill,
+  .lang-btn,
+  .header-lang,
+  .pill,
+  .icon-btn,
+  .drawer-link,
+  .header-nav-link,
+  .section-more,
+  .btn-soft,
+  .btn-ghost {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .game-card::before {
+    display: none;
+  }
+
+  .natsu-home .game-card:hover:not(.disabled),
+  .game-grid .game-card:hover:not(.disabled),
+  .game-card:hover:not(.disabled),
+  a.game-card:hover:not(.disabled),
+  .btn.bg-brand:hover,
+  .bg-brand:hover,
+  button.bg-brand:hover,
+  a.bg-brand:hover {
+    transform: none;
+  }
+}

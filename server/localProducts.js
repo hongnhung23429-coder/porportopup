@@ -9,7 +9,7 @@
  */
 import { getSettings, stockCount } from "./store.js";
 const hasOwn = (o, k) => !!o && Object.prototype.hasOwnProperty.call(o, k) && o[k] !== undefined && o[k] !== null;
-import { cleanGuide, cleanSections } from "./guide.js";
+import { cleanGuide, cleanSections, cleanSection } from "./guide.js";
 
 /** Default product art when admin has not uploaded an image (keeps storefront looking finished). */
 export function defaultProductImage(id, name = "") {
@@ -372,6 +372,7 @@ function localCatalogAll() {
               price: Number(p.price),
               cost: Number(p.cost ?? p.price),
               category: normCategory(p.category),
+              section: cleanSection(p.section),
               bonus: p.bonus ? String(p.bonus) : "",
               tag: p.tag ? String(p.tag) : "",
               image: String(p.image || (String(g.id) === "tiktok-khmer" ? ttkPackImage(p) : "") || ""),

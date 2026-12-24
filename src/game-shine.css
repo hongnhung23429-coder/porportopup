@@ -53,6 +53,13 @@ body {
   backdrop-filter: blur(16px);
 }
 
+.banner,
+.banner.banner-v2 {
+  aspect-ratio: 16 / 5 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+}
+
 .header-search-pill,
 .lang-btn,
 .header-lang,

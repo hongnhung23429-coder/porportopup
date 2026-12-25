@@ -23,8 +23,8 @@
   --ad-violet: #7c5cff;
   --ad-violet-soft: #ece8ff;
   --ad-r: 16px;
-  --ad-fn: "Sora", "Kantumruy Pro", system-ui, sans-serif;
-  --ad-fk: "Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif;
+  --ad-fn: Lexend, "Kdam Thmor Pro", system-ui, sans-serif;
+  --ad-fk: Lexend, "Kdam Thmor Pro", "Noto Sans Khmer", system-ui, sans-serif;
 
   --ad-ok-bg: var(--ad-jade-soft);
   --ad-warn-bg: var(--ad-amber-soft);

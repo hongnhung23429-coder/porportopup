@@ -226,3 +226,6 @@ html.dark .ad-login {
   outline: 2px solid var(--ad-blue);
   outline-offset: 2px;
 }
+
+/* same fonts as the storefront home page (Lexend + Kdam Thmor Pro) */
+.ad, .ad button, .ad input, .ad select, .ad textarea { font-family: Lexend, "Kdam Thmor Pro", "Noto Sans Khmer", system-ui, sans-serif; }

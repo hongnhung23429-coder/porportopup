@@ -65,3 +65,27 @@
 .rs-games{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;max-height:150px;touch-action:pan-y;overscroll-behavior:contain;padding:2px 2px 8px}
 .rs-game{max-width:100%}
 .rs-game span{overflow:hidden;text-overflow:ellipsis}
+
+/* ---- price tab: polish ---- */
+.rs-pr{padding:16px;background:linear-gradient(180deg,rgba(37,99,235,.10),rgba(37,99,235,0) 140px),var(--ad-card,inherit)}
+.rs-pr-top{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.rs-pr-top .rs-pr-hint{flex:1;margin:0}.rs-pr-hint b{font-size:16px}
+.rs-pr-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:800 20px/1 system-ui;color:#fff;background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 8px 18px rgba(37,99,235,.4),inset 0 1px 0 rgba(255,255,255,.35)}
+.rs-pr-cnt{flex:none;font-size:11.5px;opacity:.8;text-align:center;padding:6px 11px;border-radius:12px;background:rgba(22,163,74,.16);border:1px solid rgba(22,163,74,.4)}
+.rs-pr-cnt b{display:block;font-size:18px;color:#4ade80;line-height:1.1}
+.rs-pr .rs-search{border-radius:14px;padding:12px 14px;background:rgba(128,128,128,.08)}
+.rs-game{border-radius:999px;padding:8px 14px;background:rgba(128,128,128,.08);transition:.15s}
+.rs-game:hover{border-color:#3b82f6}
+.rs-game.on{background:linear-gradient(135deg,#3b82f6,#1d4ed8);box-shadow:0 8px 18px rgba(37,99,235,.4),inset 0 1px 0 rgba(255,255,255,.3)}
+.rs-bulk{border-radius:16px;background:linear-gradient(135deg,rgba(37,99,235,.16),rgba(124,58,237,.12));border:1px solid rgba(99,102,241,.4)}
+.rs-bulk button{border-radius:99px;padding:7px 13px;background:rgba(255,255,255,.06)}
+.rs-prow{border-radius:18px;padding:13px 14px;background:rgba(128,128,128,.06);border:1px solid rgba(128,128,128,.2);transition:.15s;border-left-width:4px}
+.rs-prow.set{border-left-color:#22c55e;background:linear-gradient(90deg,rgba(34,197,94,.14),rgba(34,197,94,.03))}
+.rs-prow.bad{border-left-color:#f59e0b;background:linear-gradient(90deg,rgba(245,158,11,.16),rgba(245,158,11,.03))}
+.rs-prow .rs-who b{font-size:15px}
+.rs-cur{border-radius:14px;background:rgba(2,6,23,.45);border:1.5px solid rgba(148,163,184,.35);box-shadow:inset 0 2px 6px rgba(0,0,0,.3)}
+.rs-cur input{font-size:18px}
+.rs-prow.set .rs-cur{border-color:#22c55e}
+.rs-q button{border-radius:99px;padding:6px 11px}
+.rs-off{top:10px;right:12px;font-size:11.5px;padding:3px 9px;box-shadow:0 4px 10px rgba(22,163,74,.4)}
+@media(max-width:520px){.rs-prow{flex-direction:column;align-items:stretch}.rs-prc{justify-items:stretch}.rs-cur{width:100%}.rs-cur input{flex:1;width:auto}.rs-q{justify-content:space-between}.rs-q button{flex:1}.rs-off{top:10px}}

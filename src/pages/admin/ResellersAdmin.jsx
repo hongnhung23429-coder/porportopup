@@ -255,9 +255,13 @@ export default function ResellersAdmin() {
             <ApiTab picked={picked} keys={keys} reload={loadKeys} />
           ) : (
             <section className="ad-card rs-pr">
-              <div className="rs-pr-hint">
-                <b>តម្លៃ Reseller</b>
-                <small>ជ្រើស game → ដាក់តម្លៃ ឬចុច % បញ្ចុះ។ ទទេ = ប្រើតម្លៃធម្មតា។</small>
+              <div className="rs-pr-top">
+                <span className="rs-pr-ic">$</span>
+                <div className="rs-pr-hint">
+                  <b>តម្លៃ Reseller</b>
+                  <small>ជ្រើស game → ដាក់តម្លៃ ឬចុច % បញ្ចុះ។ ទទេ = ប្រើតម្លៃធម្មតា។</small>
+                </div>
+                <span className="rs-pr-cnt"><b>{priced}</b> pack</span>
               </div>
               <input className="rs-search" value={gq} onChange={(e) => setGq(e.target.value)} placeholder="ស្វែងរក game…" />
               <div className="rs-games">
@@ -274,7 +278,7 @@ export default function ResellersAdmin() {
               {game ? (
                 <>
                   <div className="rs-bulk">
-                    <span>បញ្ចុះទាំងអស់</span>
+                    <span>⚡ បញ្ចុះទាំង game</span>
                     {[5, 10, 15, 20].map((d) => (
                       <button key={d} type="button" onClick={() => bulk(game, d)}>−{d}%</button>
                     ))}

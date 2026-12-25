@@ -105,7 +105,7 @@
   function render(st, fresh) {
     if (fresh) curKey = fresh;
     if (!st.loggedIn) { buildNav(false); main.innerHTML = '<section class="rp-card"><div class="rp-lock"><h2>Sign in required</h2><p>ចូលគណនីតាម Telegram ដើម្បីមើល API · Sign in with Telegram to see your API key and documentation.</p><a class="rp-btn" href="/login">Sign in</a></div></section>'; return; }
-    if (!st.isReseller) { buildNav(false); main.innerHTML = '<section class="rp-card"><div class="rp-lock"><h2>Reseller account needed</h2><p>គណនី' + (st.username ? " @" + E(st.username) : "") + ' មិនទាន់ជា Reseller ទេ។ សូមទាក់ទងយើងដើម្បីបើក API។<br>Your account is not a reseller yet. Contact us to enable the API.</p><a class="rp-btn" href="https://t.me/PORPORROBUX" target="_blank" rel="noopener">Contact on Telegram</a></div></section>'; return; }
+    if (!st.isReseller) { buildNav(false); main.innerHTML = '<section class="rp-card"><div class="rp-lock"><h2>Reseller account needed</h2><p>គណនី' + (st.username ? " @" + E(st.username) : "") + ' មិនទាន់ជា Reseller ទេ។ សូមទាក់ទងយើងដើម្បីបើក API។<br>Your account is not a reseller yet. Contact us to enable the API.</p><a class="rp-btn" href="https://t.me/porportopup?text=%E1%9E%9F%E1%9E%BD%E1%9E%9F%E1%9F%92%E1%9E%8F%E1%9E%B8%20Admin%2C%20I%20would%20like%20to%20apply%20as%20a%20Reseller." target="_blank" rel="noopener">Contact on Telegram</a></div></section>'; return; }
     buildNav(true);
     main.innerHTML = keyCard(st, fresh) + docsHtml();
     var g = document.getElementById("rp-gen"), rv = document.getElementById("rp-rev"), ck = document.getElementById("rp-copykey");

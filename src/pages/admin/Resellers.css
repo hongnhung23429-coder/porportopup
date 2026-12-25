@@ -59,3 +59,9 @@
 .rs-cur:focus-within{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
 .rs-q{display:flex;gap:5px}
 .rs-off{position:absolute;top:-8px;right:12px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#16a34a;color:#fff}
+
+/* game picker: wrap instead of a horizontal strip (swipe sideways was unreliable inside the admin layout) */
+.rs,.rs .ad-card,.rs-pr{min-width:0;max-width:100%}
+.rs-games{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;max-height:150px;touch-action:pan-y;overscroll-behavior:contain;padding:2px 2px 8px}
+.rs-game{max-width:100%}
+.rs-game span{overflow:hidden;text-overflow:ellipsis}

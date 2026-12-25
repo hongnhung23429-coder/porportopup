@@ -17,51 +17,61 @@ function Avatar({ u }) {
   );
 }
 
-/** Reseller API keys: who has one, last use, block / revoke (the key itself is never stored in plain text). */
-function ApiKeysPanel() {
-  const [rows, setRows] = useState(null);
-  const load = useCallback(async () => {
-    try {
-      const d = await api("/api/admin/reseller-api");
-      setRows(Array.isArray(d.keys) ? d.keys : []);
-    } catch (e) {
-      setRows([]);
-    }
-  }, []);
-  useEffect(() => { load(); }, [load]);
+const keyOf = (keys, r) => keys.find((k) => (r.telegramId && String(r.telegramId) === k.tgId) || (k.username && k.username === clean(r.username)));
+const when = (t) => (t ? new Date(t).toLocaleString() : "—");
+
+/** API tab: one card per reseller with the state of their API key (the key itself is never stored in plain text). */
+function ApiTab({ picked, keys, reload }) {
   const act = async (id, what, body) => {
     try {
       await api(`/api/admin/reseller-api/${encodeURIComponent(id)}/${what}`, { method: "POST", body: JSON.stringify(body || {}) });
-      toast(what === "revoke" ? "លុប API key រួចរាល់" : "រក្សាទុករួចរាល់");
-      load();
+      toast("រក្សាទុករួចរាល់");
+      reload();
     } catch (e) {
       toast(e.message || "Failed", "bad");
     }
   };
-  const when = (t) => (t ? new Date(t).toLocaleString() : "—");
+  const orphan = keys.filter((k) => !picked.some((r) => keyOf([k], r)));
+  const cards = [...picked.map((r) => ({ r, k: keyOf(keys, r) })), ...orphan.map((k) => ({ r: null, k }))];
   return (
-    <section className="ad-card" style={{ marginTop: 16 }}>
-      <h3 style={{ margin: "0 0 4px" }}>Reseller API keys</h3>
-      <p style={{ margin: "0 0 10px", fontSize: 12.5, opacity: 0.75 }}>
-        Reseller ចូលទំព័រ Reseller លើ website ដើម្បីបង្កើត key ខ្លួនឯង។ នៅទីនេះអ្នកអាចបិទ ឬលុប key។
-      </p>
-      {!rows ? <div className="ad-spin" /> : rows.length === 0 ? (
-        <p style={{ opacity: 0.7, fontSize: 13 }}>មិនទាន់មាន API key ទេ។</p>
-      ) : (
-        <div style={{ display: "grid", gap: 8 }}>
-          {rows.map((k) => (
-            <div key={k.tgId} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 10px", borderRadius: 12, border: "1px solid rgba(128,128,128,.25)" }}>
-              <b>@{k.username || k.tgId}</b>
-              <code style={{ fontSize: 12 }}>{k.prefix}…</code>
-              <span style={{ fontSize: 12, opacity: 0.75, flex: 1, minWidth: 160 }}>
-                ប្រើចុងក្រោយ {when(k.lastUsedAt)} · {k.calls} calls{k.disabled ? " · បិទ" : ""}
-              </span>
-              <button type="button" className="ad-btn soft" onClick={() => act(k.tgId, "disable", { disabled: !k.disabled })}>{k.disabled ? "បើកវិញ" : "បិទ API"}</button>
-              <button type="button" className="ad-btn soft" onClick={() => { if (window.confirm("លុប key?")) act(k.tgId, "revoke"); }}>លុប key</button>
-            </div>
-          ))}
+    <section className="ad-card">
+      <div className="rs-apihead">
+        <span className="rs-apiic">{"</>"}</span>
+        <div>
+          <b>Reseller API</b>
+          <small>Reseller ចូលទំព័រ <code>/reseller-api</code> ដើម្បីបង្កើត key ដោយខ្លួនឯង។ នៅទីនេះអ្នកអាចបិទ ឬលុប key។</small>
         </div>
-      )}
+      </div>
+      {!cards.length ? <p className="ad-muted">រើស reseller នៅផ្ទាំង «អ្នកប្រើ» ជាមុនសិន។</p> : null}
+      {cards.map(({ r, k }) => {
+        const uname = r ? clean(r.username) : k.username;
+        const state = !k ? "none" : k.disabled ? "off" : "on";
+        return (
+          <div key={(k && k.tgId) || uname} className={`rs-api ${state}`}>
+            <div className="rs-api-top">
+              <b>@{uname || (k && k.tgId)}</b>
+              <span className={`rs-badge ${state}`}>{state === "none" ? "គ្មាន key" : state === "off" ? "បិទ" : "Active"}</span>
+              {!r ? <span className="rs-badge off">មិនមែន reseller ទៀត</span> : null}
+            </div>
+            {k ? (
+              <>
+                <div className="rs-api-meta">
+                  <code>{k.prefix}••••••••</code>
+                  <span>បង្កើត {when(k.createdAt)}</span>
+                  <span>ប្រើចុងក្រោយ {when(k.lastUsedAt)}</span>
+                  <span><b>{k.calls}</b> calls</span>
+                </div>
+                <div className="rs-api-btns">
+                  <button type="button" className="ad-btn soft" onClick={() => act(k.tgId, "disable", { disabled: !k.disabled })}>{k.disabled ? "បើក API វិញ" : "បិទ API"}</button>
+                  <button type="button" className="ad-btn soft" onClick={() => { if (window.confirm("លុប key? Reseller ត្រូវបង្កើតថ្មី។")) act(k.tgId, "revoke"); }}>លុប key</button>
+                </div>
+              </>
+            ) : (
+              <small className="rs-api-none">Reseller នេះមិនទាន់បានបង្កើត API key ទេ។</small>
+            )}
+          </div>
+        );
+      })}
     </section>
   );
 }
@@ -78,6 +88,16 @@ export default function ResellersAdmin() {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [keys, setKeys] = useState([]);
+
+  const loadKeys = useCallback(async () => {
+    try {
+      const d = await api("/api/admin/reseller-api");
+      setKeys(Array.isArray(d.keys) ? d.keys : []);
+    } catch {
+      setKeys([]);
+    }
+  }, []);
 
   const load = useCallback(async () => {
     setErr("");
@@ -105,7 +125,7 @@ export default function ResellersAdmin() {
     }
   }, []);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => { load(); loadKeys(); }, [load, loadKeys]);
 
   // every known user, plus resellers added by username who have not logged in yet
   const rows = useMemo(() => {
@@ -170,8 +190,14 @@ export default function ResellersAdmin() {
       {err ? <p className="ad-error">{err}</p> : null}
       {!data ? (err ? null : <div className="ad-spin big" />) : (
         <>
+          <div className="rs-stats">
+            <div><b>{picked.filter((r) => r.active !== false).length}</b><span>Resellers</span></div>
+            <div><b>{keys.filter((k) => !k.disabled).length}</b><span>API keys</span></div>
+            <div><b>{keys.reduce((n, k) => n + (k.calls || 0), 0)}</b><span>API calls</span></div>
+          </div>
           <div className="rs-tabs">
             <button type="button" className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>អ្នកប្រើ <b>{picked.length}</b></button>
+            <button type="button" className={tab === "api" ? "on" : ""} onClick={() => setTab("api")}>API <b>{keys.length}</b></button>
             <button type="button" className={tab === "prices" ? "on" : ""} onClick={() => setTab("prices")}>តម្លៃ <b>{priced}</b></button>
           </div>
 
@@ -192,7 +218,7 @@ export default function ResellersAdmin() {
                   <span className="rs-who">
                     <b>{u.name || (u.username ? `@${u.username}` : "(គ្មានឈ្មោះ)")}</b>
                     {u.username ? <a href={`https://t.me/${u.username}`} target="_blank" rel="noopener noreferrer">@{u.username}</a> : null}
-                    <small>{u.id ? `ID ${u.id}` : "មិនទាន់ Login"}</small>
+                    <small>{u.id ? `ID ${u.id}` : "មិនទាន់ Login"}{u.r && keyOf(keys, u.r) ? (keyOf(keys, u.r).disabled ? " · API បិទ" : " · API ✓") : ""}</small>
                   </span>
                   <button type="button" className={u.r ? "rs-pick on" : "rs-pick"} onClick={() => toggle(u)} aria-label={u.r ? "ដកចេញពី reseller" : "រើសជា reseller"}>
                     {u.r ? "✓ Reseller" : "+ រើស"}
@@ -201,6 +227,8 @@ export default function ResellersAdmin() {
               ))}
               {!rows.length ? <p className="ad-muted">មិនមានអ្នកប្រើ</p> : null}
             </section>
+          ) : tab === "api" ? (
+            <ApiTab picked={picked} keys={keys} reload={loadKeys} />
           ) : (
             <section className="ad-card">
               <p className="ad-muted">បញ្ចូលតម្លៃលក់ឲ្យ reseller ជាដុល្លារ។ ទុកទទេ = តម្លៃធម្មតា។</p>
@@ -233,8 +261,6 @@ export default function ResellersAdmin() {
               })}
             </section>
           )}
-
-          <ApiKeysPanel />
 
           <div className="ad-savebar">
             <span className={dirty ? "wait" : "ok"}>{dirty ? "មានការផ្លាស់ប្តូរមិនទាន់រក្សាទុក" : "គ្មានការផ្លាស់ប្តូរ"}</span>

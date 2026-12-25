@@ -92,6 +92,8 @@
     return '<section class="rp-card" id="start"><h2>Quick start</h2><p class="rp-lead">Four steps from zero to your first automatic order.</p><ol class="rp-steps"><li><b>Create a key</b>Press “Create API key” above and copy it.</li><li><b>Top up wallet</b>Orders are paid from your wallet balance.</li><li><b>Read products</b><code>GET /api/v1/products</code> gives game &amp; pack ids with your prices.</li><li><b>Create order</b><code>POST /api/v1/orders</code>, then poll the order status.</li></ol></section>' +
       '<section class="rp-card" id="auth"><h2>Authentication</h2><p class="rp-lead">Send your key on every request in the <code>Authorization</code> header (or <code>X-API-Key</code>). All requests must use HTTPS and JSON.</p><div class="rp-code"><pre>Authorization: Bearer ' + E(curKey || KEY_PH) + '</pre></div><div class="rp-note"><b>Rate limit:</b> 60 requests / minute / key. Exceeding it returns <code>429 rate_limited</code>.</div></section>' +
       EPS.map(epCard).join("") +
+      '<section class="rp-card" id="flow"><h2>Order lifecycle</h2><p class="rp-lead">What happens after you call <code>POST /api/v1/orders</code>.</p><div class="rp-flow"><span class="a">Create order</span><i>→</i><span class="b">paid</span><i>→</i><span class="c">processing</span><i>→</i><span class="d">completed</span></div><p class="rp-muted" style="margin-top:10px">If something goes wrong the status becomes <code>failed</code>. Poll <code>GET /api/v1/orders/{orderId}</code> every 3–5 seconds, for at most a few minutes.</p></section>' +
+      '<section class="rp-card" id="tips"><h2>Best practices</h2><ul class="rp-tips"><li><b>Always send <code>ref</code></b>A unique reference per order makes retries safe — the same ref never creates a second order.</li><li><b>Keep the key on your server</b>Never put it in a web page, app or public repo. Regenerate it if it leaks.</li><li><b>Check balance first</b>Call <code>/balance</code> before large batches to avoid <code>insufficient_wallet</code>.</li><li><b>Respect the limit</b>60 requests / minute. Cache <code>/products</code> for a few minutes.</li></ul></section>' +
       '<section class="rp-card" id="status"><h2>Order status</h2><p class="rp-lead">The <code>status</code> field of an order.</p><table class="rp-tb"><tr><th>Status</th><th>Meaning</th></tr>' + STATUS.map(function (s) { return "<tr><td><code>" + s[0] + "</code></td><td>" + s[1] + "</td></tr>"; }).join("") + "</table></section>" +
       '<section class="rp-card" id="errors"><h2>Errors</h2><p class="rp-lead">Failures return <code>{ "ok": false, "error": "code", "detail": "…" }</code> with a matching HTTP status.</p><table class="rp-tb"><tr><th>HTTP</th><th>error</th><th>Meaning</th></tr>' + ERR.map(function (e) { return "<tr><td><code>" + e[0] + "</code></td><td><code>" + e[1] + "</code></td><td>" + e[2] + "</td></tr>"; }).join("") + "</table></section>";
   }
@@ -99,7 +101,7 @@
     var items = (withKey ? [["key", "API key"]] : []).concat([["start", "Quick start"], ["auth", "Authentication"]]);
     nav.innerHTML = items.map(function (i) { return '<a href="#' + i[0] + '">' + i[1] + "</a>"; }).join("") +
       EPS.map(function (e) { return '<a class="sub" href="#' + e.id + '"><b class="rp-m ' + e.m + '">' + e.m.toUpperCase() + "</b>" + e.t + "</a>"; }).join("") +
-      '<a href="#status">Order status</a><a href="#errors">Errors</a>';
+      '<a href="#flow">Lifecycle</a><a href="#status">Order status</a><a href="#tips">Best practices</a><a href="#errors">Errors</a>';
   }
 
   function render(st, fresh) {

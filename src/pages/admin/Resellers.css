@@ -89,3 +89,6 @@
 .rs-q button{border-radius:99px;padding:6px 11px}
 .rs-off{top:10px;right:12px;font-size:11.5px;padding:3px 9px;box-shadow:0 4px 10px rgba(22,163,74,.4)}
 @media(max-width:520px){.rs-prow{flex-direction:column;align-items:stretch}.rs-prc{justify-items:stretch}.rs-cur{width:100%}.rs-cur input{flex:1;width:auto}.rs-q{justify-content:space-between}.rs-q button{flex:1}.rs-off{top:10px}}
+
+.rs-doclink{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:9px 12px;border-radius:12px;background:rgba(37,99,235,.1);border:1px dashed rgba(37,99,235,.45);margin-bottom:12px}
+.rs-doclink code{flex:1;min-width:0;word-break:break-all;font-size:12.5px}

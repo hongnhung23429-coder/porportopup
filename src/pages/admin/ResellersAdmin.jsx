@@ -42,6 +42,10 @@ function ApiTab({ picked, keys, reload }) {
           <small>Reseller ចូលទំព័រ <code>/reseller-api</code> ដើម្បីបង្កើត key ដោយខ្លួនឯង។ នៅទីនេះអ្នកអាចបិទ ឬលុប key។</small>
         </div>
       </div>
+      <div className="rs-doclink">
+        <code>{window.location.origin}/reseller-api</code>
+        <button type="button" className="ad-btn soft" onClick={() => { try { navigator.clipboard.writeText(`${window.location.origin}/reseller-api`); toast("Copy រួចរាល់"); } catch (e) {} }}>Copy link</button>
+      </div>
       {!cards.length ? <p className="ad-muted">រើស reseller នៅផ្ទាំង «អ្នកប្រើ» ជាមុនសិន។</p> : null}
       {cards.map(({ r, k }) => {
         const uname = r ? clean(r.username) : k.username;

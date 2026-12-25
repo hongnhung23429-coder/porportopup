@@ -4256,6 +4256,19 @@ if (fs.existsSync(DIST)) {
     }
     return res.redirect(302, "/track");
   });
+  app.get(["/reseller-api", "/api-docs"], (_req, res) => {
+    const tries = [
+      path.join(ROOT, "public", "html", "v2", "reseller-api.html"),
+      path.join(DIST, "html", "v2", "reseller-api.html"),
+    ];
+    for (const fp of tries) {
+      if (fs.existsSync(fp)) {
+        res.setHeader("Cache-Control", "no-cache");
+        return res.sendFile(path.resolve(fp));
+      }
+    }
+    return res.redirect(302, "/reseller");
+  });
   app.get("/reseller-desk", (_req, res) => {
     const tries = [
       path.join(ROOT, "public", "html", "v2", "reseller.html"),
@@ -4286,6 +4299,7 @@ if (fs.existsSync(DIST)) {
       "/orders",
       "/support",
       "/reseller",
+      "/reseller-api",
       "/legal",
       "/special",
     ];

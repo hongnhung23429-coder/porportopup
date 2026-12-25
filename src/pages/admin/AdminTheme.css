@@ -31,8 +31,8 @@
   --ad-violet-soft: #e8eeff;
   --ad-shadow: 0 1px 2px rgba(8, 32, 68, 0.04), 0 12px 28px -14px rgba(29, 106, 223, 0.18);
   --ad-shadow-lg: 0 24px 50px -20px rgba(8, 32, 68, 0.28);
-  --ad-fn: "Sora", "Kantumruy Pro", system-ui, sans-serif;
-  --ad-fk: "Kantumruy Pro", "Noto Sans Khmer", system-ui, sans-serif;
+  --ad-fn: Lexend, "Kdam Thmor Pro", system-ui, sans-serif;
+  --ad-fk: Lexend, "Kdam Thmor Pro", "Noto Sans Khmer", system-ui, sans-serif;
   --ad-warn: #0c4a9e;
   --ad-warn-bg: #e8f1ff;
 }

@@ -17,6 +17,55 @@ function Avatar({ u }) {
   );
 }
 
+/** Reseller API keys: who has one, last use, block / revoke (the key itself is never stored in plain text). */
+function ApiKeysPanel() {
+  const [rows, setRows] = useState(null);
+  const load = useCallback(async () => {
+    try {
+      const d = await api("/api/admin/reseller-api");
+      setRows(Array.isArray(d.keys) ? d.keys : []);
+    } catch (e) {
+      setRows([]);
+    }
+  }, []);
+  useEffect(() => { load(); }, [load]);
+  const act = async (id, what, body) => {
+    try {
+      await api(`/api/admin/reseller-api/${encodeURIComponent(id)}/${what}`, { method: "POST", body: JSON.stringify(body || {}) });
+      toast(what === "revoke" ? "លុប API key រួចរាល់" : "រក្សាទុករួចរាល់");
+      load();
+    } catch (e) {
+      toast(e.message || "Failed", "bad");
+    }
+  };
+  const when = (t) => (t ? new Date(t).toLocaleString() : "—");
+  return (
+    <section className="ad-card" style={{ marginTop: 16 }}>
+      <h3 style={{ margin: "0 0 4px" }}>Reseller API keys</h3>
+      <p style={{ margin: "0 0 10px", fontSize: 12.5, opacity: 0.75 }}>
+        Reseller ចូលទំព័រ Reseller លើ website ដើម្បីបង្កើត key ខ្លួនឯង។ នៅទីនេះអ្នកអាចបិទ ឬលុប key។
+      </p>
+      {!rows ? <div className="ad-spin" /> : rows.length === 0 ? (
+        <p style={{ opacity: 0.7, fontSize: 13 }}>មិនទាន់មាន API key ទេ។</p>
+      ) : (
+        <div style={{ display: "grid", gap: 8 }}>
+          {rows.map((k) => (
+            <div key={k.tgId} style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", padding: "8px 10px", borderRadius: 12, border: "1px solid rgba(128,128,128,.25)" }}>
+              <b>@{k.username || k.tgId}</b>
+              <code style={{ fontSize: 12 }}>{k.prefix}…</code>
+              <span style={{ fontSize: 12, opacity: 0.75, flex: 1, minWidth: 160 }}>
+                ប្រើចុងក្រោយ {when(k.lastUsedAt)} · {k.calls} calls{k.disabled ? " · បិទ" : ""}
+              </span>
+              <button type="button" className="ad-btn soft" onClick={() => act(k.tgId, "disable", { disabled: !k.disabled })}>{k.disabled ? "បើកវិញ" : "បិទ API"}</button>
+              <button type="button" className="ad-btn soft" onClick={() => { if (window.confirm("លុប key?")) act(k.tgId, "revoke"); }}>លុប key</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
 export default function ResellersAdmin() {
   const [data, setData] = useState(null);
   const [picked, setPicked] = useState([]); // resellers
@@ -184,6 +233,8 @@ export default function ResellersAdmin() {
               })}
             </section>
           )}
+
+          <ApiKeysPanel />
 
           <div className="ad-savebar">
             <span className={dirty ? "wait" : "ok"}>{dirty ? "មានការផ្លាស់ប្តូរមិនទាន់រក្សាទុក" : "គ្មានការផ្លាស់ប្តូរ"}</span>

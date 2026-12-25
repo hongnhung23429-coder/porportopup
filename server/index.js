@@ -80,6 +80,7 @@ import {
   verifyAdminTotp,
 } from "./security.js";
 import { issueCsrf, csrfGuard } from "./csrf.js";
+import * as resellerApi from "./resellerApi.js";
 import * as branding from "./branding.js";
 import * as tg from "./telegramNotify.js";
 
@@ -1889,7 +1890,7 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000 }), limit("checkout_day", { limit: DAILY_LIMIT, windowMs: 86_400_000 }), async (req, res, next) => {
+async function checkoutCreateHandler(req, res, next) {
   try {
   const body = req.body || {};
   const settings = getSettings();
@@ -2068,6 +2069,8 @@ app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000
     status: "pending",
     clientIp: clientIp(req),
     userAgent: clientUa(req),
+    apiRef: req._resellerApi ? req._resellerApi.ref : undefined,
+    source: req._resellerApi ? "reseller_api" : undefined,
     createdAt: Date.now(),
   });
 
@@ -2297,6 +2300,181 @@ app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000
     console.error("[checkout] unexpected:", e && e.stack ? e.stack : e);
     if (!res.headersSent) res.status(500).json({ error: "server_error" });
   }
+}
+app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000 }), limit("checkout_day", { limit: DAILY_LIMIT, windowMs: 86_400_000 }), checkoutCreateHandler);
+
+/* ───────────── Reseller API (/api/v1) ─────────────
+   Auth: header  Authorization: Bearer pp_live_…   or   X-API-Key: pp_live_…
+   Orders are paid from the reseller's wallet balance (top up on the website) at the reseller price. */
+const apiHits = new Map(); // key owner → { n, t }
+function apiRateOk(id, max = 60) {
+  const now = Date.now();
+  const h = apiHits.get(id);
+  if (!h || now - h.t > 60_000) { apiHits.set(id, { n: 1, t: now }); return true; }
+  h.n += 1;
+  return h.n <= max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of apiHits) if (now - v.t > 120_000) apiHits.delete(k); }, 120_000).unref?.();
+
+function resellerApiAuth(req, res, next) {
+  const auth = String(req.headers.authorization || "");
+  const key = (auth.toLowerCase().startsWith("bearer ") ? auth.slice(7) : String(req.headers["x-api-key"] || "")).trim();
+  const row = resellerApi.findByKey(key);
+  if (!row) return res.status(401).json({ ok: false, error: "invalid_api_key" });
+  if (row.disabled) return res.status(403).json({ ok: false, error: "api_disabled" });
+  const user = { id: row.tgId, username: row.username || "", first_name: "", last_name: "", photo_url: "" };
+  if (!catalog.isResellerUser(getSettings(), user)) return res.status(403).json({ ok: false, error: "not_a_reseller" });
+  if (!apiRateOk(row.tgId)) return res.status(429).json({ ok: false, error: "rate_limited", detail: "max 60 requests/minute" });
+  resellerApi.touch(row.tgId);
+  req._reseller = user;
+  next();
+}
+
+app.get("/api/v1/balance", resellerApiAuth, (req, res) => {
+  const w = wallet.getWallet(req._reseller);
+  res.json({ ok: true, username: req._reseller.username || null, balance: w.balance, currency: "USD" });
+});
+
+app.get("/api/v1/products", resellerApiAuth, async (req, res) => {
+  try {
+    const settings = getSettings();
+    const onlyGame = String(req.query.gameId || "").trim();
+    let games = await catalog.publicCatalog();
+    games = catalog.applyResellerToCatalog(games, settings, req._reseller).games || games || [];
+    const out = games
+      .filter((g) => g.open !== false && (!onlyGame || String(g.id) === onlyGame))
+      .map((g) => ({
+        gameId: g.id,
+        name: g.name || g.nameKm || g.id,
+        needsUserId: g.requireUsername !== false,
+        needsZone: !!g.hasZone,
+        servers: Array.isArray(g.servers) ? g.servers.map((x) => x.value) : [],
+        deliveryType: g.deliveryType || "topup",
+        packs: (g.packs || []).map((p) => ({
+          packId: p.id,
+          name: p.name,
+          price: p.price,
+          retailPrice: p.resellerPrice ? p.retailPrice : p.price,
+          resellerPrice: !!p.resellerPrice,
+        })),
+      }));
+    res.json({ ok: true, currency: "USD", games: out });
+  } catch (e) {
+    res.status(502).json({ ok: false, error: "catalog_unavailable" });
+  }
+});
+
+function apiOrderView(o) {
+  return {
+    orderId: o.id,
+    ref: o.apiRef || null,
+    status: o.status,
+    gameId: o.gameId,
+    packId: o.packId,
+    packName: o.packName,
+    qty: o.qty,
+    total: o.total,
+    userId: o.userId,
+    zoneId: o.zoneId || "",
+    server: o.server || "",
+    createdAt: o.createdAt,
+    paidAt: o.paidAt || null,
+    note: o.note || "",
+  };
+}
+
+app.post("/api/v1/orders", resellerApiAuth, async (req, res, next) => {
+  const b = req.body || {};
+  const ref = String(b.ref || "").trim().slice(0, 64);
+  const tgId = String(req._reseller.id);
+  // Retry-safe: the same ref returns the order that was already created
+  if (ref) {
+    const prev = listOrders().find((o) => o.source === "reseller_api" && String(o.tgUserId || "") === tgId && o.apiRef === ref);
+    if (prev) return res.json({ ok: true, duplicate: true, order: apiOrderView(prev) });
+  }
+  req._resellerApi = { ref: ref || undefined };
+  req.body = {
+    gameId: b.gameId, packId: b.packId, userId: b.userId, zoneId: b.zoneId, server: b.server,
+    qty: b.qty, payMethod: "wallet",
+  };
+  req.cookies = { ...(req.cookies || {}), porpor_tg: tg.signTgSession(req._reseller) };
+  const sendJson = res.json.bind(res);
+  res.json = (body) => {
+    if (res.statusCode >= 400 || !body || body.error) {
+      return sendJson({ ok: false, error: (body && body.error) || "order_failed", detail: (body && body.detail) || undefined, balance: body && body.balance });
+    }
+    const o = getOrder(body.orderId);
+    auditLog("reseller_api_order", { orderId: body.orderId, tg: tgId, ref: ref || null });
+    return sendJson({ ok: true, order: o ? apiOrderView(o) : { orderId: body.orderId, status: body.status }, balance: body.wallet ? body.wallet.balance : undefined });
+  };
+  return checkoutCreateHandler(req, res, next);
+});
+
+app.get("/api/v1/orders/:id", resellerApiAuth, async (req, res) => {
+  let o = getOrder(String(req.params.id || ""));
+  if (!o || o.source !== "reseller_api" || String(o.tgUserId || "") !== String(req._reseller.id)) {
+    return res.status(404).json({ ok: false, error: "not_found" });
+  }
+  try {
+    if (o.status === "processing" && o.ktOrderCode) o = await pollKtStatus(o);
+  } catch {}
+  res.json({ ok: true, order: apiOrderView(o) });
+});
+
+app.get("/api/v1/orders", resellerApiAuth, (req, res) => {
+  const lim = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
+  const list = listOrders()
+    .filter((o) => o.source === "reseller_api" && String(o.tgUserId || "") === String(req._reseller.id))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, lim)
+    .map(apiOrderView);
+  res.json({ ok: true, orders: list });
+});
+
+/* Reseller page (Telegram login): see / create / revoke own API key */
+function resellerPageUser(req, res) {
+  const user = tg.readTgSession(req.cookies?.porpor_tg);
+  if (!user) { res.status(401).json({ error: "login_required" }); return null; }
+  if (!catalog.isResellerUser(getSettings(), user)) { res.status(403).json({ error: "not_a_reseller" }); return null; }
+  return user;
+}
+function sameOriginCsrf(req, res) {
+  const c = String(req.cookies?.porpor_csrf || ""), h = String(req.headers["x-csrf-token"] || "");
+  if (!c || !h || c !== h) { res.status(403).json({ error: "csrf" }); return false; }
+  return true;
+}
+app.get("/api/reseller/api", (req, res) => {
+  const user = tg.readTgSession(req.cookies?.porpor_tg);
+  res.setHeader("Cache-Control", "private, no-store");
+  if (!user) return res.json({ ok: true, loggedIn: false, isReseller: false });
+  const isRes = catalog.isResellerUser(getSettings(), user);
+  if (!isRes) return res.json({ ok: true, loggedIn: true, isReseller: false, username: user.username || "" });
+  res.json({ ok: true, loggedIn: true, isReseller: true, username: user.username || "", balance: wallet.getWallet(user).balance, key: resellerApi.keyInfo(user.id) });
+});
+app.post("/api/reseller/api/key", limit("reseller_key", { limit: 10, windowMs: 3_600_000 }), (req, res) => {
+  if (!sameOriginCsrf(req, res)) return;
+  const user = resellerPageUser(req, res); if (!user) return;
+  const info = resellerApi.keyInfo(user.id);
+  if (info && info.disabled) return res.status(403).json({ error: "api_disabled" });
+  const key = resellerApi.generateKey(user.id, user.username);
+  auditLog("reseller_api_key_new", { tg: String(user.id), u: user.username || "" });
+  res.json({ ok: true, apiKey: key, key: resellerApi.keyInfo(user.id), note: "Copy it now — it is shown only once." });
+});
+app.post("/api/reseller/api/revoke", (req, res) => {
+  if (!sameOriginCsrf(req, res)) return;
+  const user = resellerPageUser(req, res); if (!user) return;
+  resellerApi.revokeKey(user.id);
+  auditLog("reseller_api_key_revoke", { tg: String(user.id) });
+  res.json({ ok: true });
+});
+app.get("/api/admin/reseller-api", adminAuth, (_req, res) => {
+  res.json({ ok: true, keys: resellerApi.listKeys() });
+});
+app.post("/api/admin/reseller-api/:id/revoke", adminAuth, (req, res) => {
+  res.json({ ok: resellerApi.revokeKey(req.params.id) });
+});
+app.post("/api/admin/reseller-api/:id/disable", adminAuth, (req, res) => {
+  res.json({ ok: resellerApi.setDisabled(req.params.id, !!(req.body && req.body.disabled)) });
 });
 
 

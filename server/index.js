@@ -3051,7 +3051,7 @@ app.get("/api/admin/resellers", adminAuth, async (_req, res) => {
         .map((g) => ({
           id: String(g.id),
           name: g.name || g.nameKm || g.id,
-          packs: (g.packs || []).map((p) => ({ id: String(p.id), name: p.name || p.id, price: Number(p.price) || 0 })),
+          packs: (g.packs || []).map((p) => ({ id: String(p.id), name: p.name || p.id, price: Number(p.price) || 0, cost: Number(p.cost) || 0 })),
         }))
         .filter((g) => g.packs.length),
     });

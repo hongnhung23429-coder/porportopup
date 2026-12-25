@@ -89,6 +89,7 @@ export default function ResellersAdmin() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [keys, setKeys] = useState([]);
+  const [gq, setGq] = useState("");
 
   const loadKeys = useCallback(async () => {
     try {
@@ -180,6 +181,29 @@ export default function ResellersAdmin() {
   }
 
   const game = data?.games.find((g) => g.id === gameId);
+
+  function setPrice(key, val) {
+    setPrices((m) => {
+      const next = { ...m };
+      if (val === "" || val == null) delete next[key];
+      else next[key] = val;
+      return next;
+    });
+    setDirty(true);
+  }
+  // one click: discount every pack of a game by a percentage (null = clear the game)
+  function bulk(g, pct) {
+    setPrices((m) => {
+      const next = { ...m };
+      for (const p of g.packs) {
+        const key = `${g.id}:${p.id}`;
+        if (pct == null) delete next[key];
+        else next[key] = String(Math.round(p.price * (1 - pct / 100) * 100) / 100);
+      }
+      return next;
+    });
+    setDirty(true);
+  }
   const priced = Object.values(prices).filter((v) => Number(v) > 0).length;
 
   return (
@@ -230,35 +254,66 @@ export default function ResellersAdmin() {
           ) : tab === "api" ? (
             <ApiTab picked={picked} keys={keys} reload={loadKeys} />
           ) : (
-            <section className="ad-card">
-              <p className="ad-muted">បញ្ចូលតម្លៃលក់ឲ្យ reseller ជាដុល្លារ។ ទុកទទេ = តម្លៃធម្មតា។</p>
-              <select className="rs-search" value={gameId} onChange={(e) => setGameId(e.target.value)}>
-                {data.games.map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-              </select>
-              {game?.packs.map((p) => {
-                const key = `${game.id}:${p.id}`;
-                const v = prices[key] ?? "";
-                const high = v !== "" && Number(v) > p.price;
-                return (
-                  <label key={key} className="rs-price">
-                    <span className="rs-who">
-                      <b>{p.name}</b>
-                      <small>ធម្មតា {usd(p.price)}</small>
-                      {high ? <small className="rs-warn">ថ្លៃជាងតម្លៃធម្មតា</small> : null}
-                    </span>
-                    <input
-                      type="number" min="0" step="0.01" inputMode="decimal" placeholder="$" value={v}
-                      onChange={(e) => {
-                        const next = { ...prices };
-                        if (e.target.value === "") delete next[key];
-                        else next[key] = e.target.value;
-                        setPrices(next);
-                        setDirty(true);
-                      }}
-                    />
-                  </label>
-                );
-              })}
+            <section className="ad-card rs-pr">
+              <div className="rs-pr-hint">
+                <b>តម្លៃ Reseller</b>
+                <small>ជ្រើស game → ដាក់តម្លៃ ឬចុច % បញ្ចុះ។ ទទេ = ប្រើតម្លៃធម្មតា។</small>
+              </div>
+              <input className="rs-search" value={gq} onChange={(e) => setGq(e.target.value)} placeholder="ស្វែងរក game…" />
+              <div className="rs-games">
+                {data.games.filter((g) => !gq.trim() || g.name.toLowerCase().includes(gq.trim().toLowerCase())).map((g) => {
+                  const n = g.packs.filter((p) => Number(prices[`${g.id}:${p.id}`]) > 0).length;
+                  return (
+                    <button key={g.id} type="button" className={g.id === gameId ? "rs-game on" : "rs-game"} onClick={() => setGameId(g.id)}>
+                      <span>{g.name}</span>
+                      {n ? <i>{n}/{g.packs.length}</i> : <em>{g.packs.length}</em>}
+                    </button>
+                  );
+                })}
+              </div>
+              {game ? (
+                <>
+                  <div className="rs-bulk">
+                    <span>បញ្ចុះទាំងអស់</span>
+                    {[5, 10, 15, 20].map((d) => (
+                      <button key={d} type="button" onClick={() => bulk(game, d)}>−{d}%</button>
+                    ))}
+                    <button type="button" className="clr" onClick={() => bulk(game, null)}>សម្អាត</button>
+                  </div>
+                  {game.packs.map((p) => {
+                    const key = `${game.id}:${p.id}`;
+                    const v = prices[key] ?? "";
+                    const n = Number(v);
+                    const set = v !== "" && n > 0;
+                    const off = set && p.price > 0 ? Math.round((1 - n / p.price) * 100) : 0;
+                    const high = set && n > p.price;
+                    const loss = set && p.cost > 0 && n < p.cost;
+                    return (
+                      <div key={key} className={`rs-prow${set ? " set" : ""}${high || loss ? " bad" : ""}`}>
+                        <span className="rs-who">
+                          <b>{p.name}</b>
+                          <small>ធម្មតា {usd(p.price)}{p.cost > 0 ? ` · ដើម ${usd(p.cost)}` : ""}</small>
+                          {high ? <small className="rs-warn">ថ្លៃជាងតម្លៃធម្មតា</small> : null}
+                          {loss ? <small className="rs-warn">ទាបជាងតម្លៃដើម (ខាត)</small> : null}
+                        </span>
+                        <span className="rs-prc">
+                          <span className="rs-cur">
+                            <i>$</i>
+                            <input type="number" min="0" step="0.01" inputMode="decimal" placeholder={String(p.price)} value={v} onChange={(e) => setPrice(key, e.target.value)} />
+                            {set ? <button type="button" className="x" aria-label="សម្អាត" onClick={() => setPrice(key, "")}>×</button> : null}
+                          </span>
+                          <span className="rs-q">
+                            {[5, 10, 15].map((d) => (
+                              <button key={d} type="button" onClick={() => setPrice(key, String(Math.round(p.price * (1 - d / 100) * 100) / 100))}>−{d}%</button>
+                            ))}
+                          </span>
+                        </span>
+                        {set && off > 0 ? <span className="rs-off">−{off}%</span> : null}
+                      </div>
+                    );
+                  })}
+                </>
+              ) : null}
             </section>
           )}
 

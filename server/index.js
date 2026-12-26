@@ -3101,6 +3101,90 @@ app.get("/api/admin/resellers", adminAuth, async (_req, res) => {
   }
 });
 
+/* Reseller orders for the admin: every order placed by a reseller account (website or API), newest first, plus a summary per reseller. */
+app.get("/api/admin/reseller-orders", adminAuth, (req, res) => {
+  try {
+    const s = getSettings() || {};
+    const all = listOrders();
+    const names = new Map();
+    for (const u of tgUsers.listKnown(all, wallet.listAll())) names.set(String(u.id), String(u.username || "").replace(/^@/, ""));
+    const mine = [];
+    for (const o of all) {
+      if (o.walletTopup) continue;
+      const id = String(o.tgUserId || "");
+      if (!id) continue;
+      const uname = names.get(id) || "";
+      if (o.source !== "reseller_api" && !catalog.isResellerUser(s, { id, username: uname })) continue;
+      mine.push({ o, id, uname });
+    }
+    const q = String(req.query.q || "").trim().toLowerCase();
+    const status = String(req.query.status || "").trim();
+    const who = String(req.query.reseller || "").trim();
+    const src = String(req.query.source || "").trim();
+    const day = 86_400_000;
+    const now = Date.now();
+    const ok = (o) => o.status === "delivered" || o.status === "paid" || o.status === "processing";
+    // summary per reseller (counts every matching order, ignoring the list filters)
+    const by = new Map();
+    for (const { o, id, uname } of mine) {
+      const r = by.get(id) || { id, username: uname, orders: 0, apiOrders: 0, paid: 0, spent: 0, today: 0, last: 0 };
+      r.orders++;
+      if (o.source === "reseller_api") r.apiOrders++;
+      if (ok(o)) { r.paid++; r.spent += Number(o.total) || 0; }
+      if (now - (Number(o.createdAt) || 0) < day) r.today++;
+      r.last = Math.max(r.last, Number(o.createdAt) || 0);
+      by.set(id, r);
+    }
+    let rows = mine;
+    if (who) rows = rows.filter((x) => x.id === who);
+    if (status) rows = rows.filter((x) => (x.o.status || "delivered") === status);
+    if (src === "api") rows = rows.filter((x) => x.o.source === "reseller_api");
+    if (src === "web") rows = rows.filter((x) => x.o.source !== "reseller_api");
+    if (q) {
+      rows = rows.filter(({ o, uname }) =>
+        [o.id, o.userId, o.gameName, o.packName, o.nickname, o.apiRef, uname].some((v) => String(v || "").toLowerCase().includes(q)));
+    }
+    rows.sort((a, b) => (Number(b.o.createdAt) || 0) - (Number(a.o.createdAt) || 0));
+    const total = rows.length;
+    const orders = rows.slice(0, 300).map(({ o, id, uname }) => ({
+      id: o.id,
+      status: o.status || "delivered",
+      source: o.source === "reseller_api" ? "api" : "web",
+      resellerId: id,
+      reseller: uname,
+      game: o.gameName || o.gameId || "",
+      pack: o.packName || o.packId || "",
+      qty: Number(o.qty) || 1,
+      total: Number(o.total) || 0,
+      target: [o.userId, o.zoneId || o.server].filter(Boolean).join(" · "),
+      nickname: o.nickname || "",
+      ref: o.apiRef || "",
+      note: o.note || "",
+      createdAt: Number(o.createdAt) || 0,
+      paidAt: Number(o.paidAt) || 0,
+    }));
+    const sum = [...by.values()].sort((a, b) => b.last - a.last);
+    res.setHeader("Cache-Control", "no-store");
+    res.json({
+      ok: true,
+      total,
+      orders,
+      resellers: sum.map((r) => ({ ...r, spent: Math.round(r.spent * 100) / 100 })),
+      totals: {
+        orders: mine.length,
+        api: mine.filter((x) => x.o.source === "reseller_api").length,
+        today: sum.reduce((a, r) => a + r.today, 0),
+        spent: Math.round(sum.reduce((a, r) => a + r.spent, 0) * 100) / 100,
+        pending: mine.filter((x) => x.o.status === "pending").length,
+        failed: mine.filter((x) => x.o.status === "failed").length,
+      },
+    });
+  } catch (e) {
+    console.warn("[admin-reseller-orders]", e.message);
+    res.status(500).json({ error: "load_failed" });
+  }
+});
+
 const WALLET_ID_RE = /^[0-9]{3,20}$/;
 app.get("/api/admin/wallets", adminAuth, (req, res) => {
   const q = String(req.query.q || "").trim().slice(0, 32);

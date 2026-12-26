@@ -55,17 +55,23 @@
 </section>
 </main>
 <div id="v2-footer"></div>
-<script src="/v2-assets/v2.js?v=20261224a"></script>
+<script src="/v2-assets/v2.js?v=20261226a"></script>
 <script>
-/* "Apply" buttons open the admin chat with a ready-made request (adds the visitor's username when logged in). */
+/* "Apply" buttons open the admin chat with a ready-made request (adds the visitor's username when logged in).
+   v2.js skips links marked data-apply, so the target and the ?text= are never overwritten.
+   The same message is also copied to the clipboard on click: Telegram does not always pre-fill a draft for a user chat, so the visitor can just paste it. */
 (function () {
   var links = document.querySelectorAll("a[data-apply]");
+  var msg = "";
   function set(user) {
-    var t = "សួស្តី Admin 👋 ខ្ញុំចង់ដាក់ពាក្យធ្វើ Reseller នៅ PORPOR TOPUP។\nHello Admin, I would like to apply as a Reseller.\n" +
+    msg = "សួស្តី Admin 👋 ខ្ញុំចង់ដាក់ពាក្យធ្វើ Reseller នៅ PORPOR TOPUP។\nHello Admin, I would like to apply as a Reseller.\n" +
       (user ? "Username: @" + user + "\n" : "Username: ") + "Website: " + location.host;
-    for (var i = 0; i < links.length; i++) links[i].href = "https://t.me/porportopup?text=" + encodeURIComponent(t);
+    for (var i = 0; i < links.length; i++) links[i].href = "https://t.me/porportopup?text=" + encodeURIComponent(msg);
   }
   set("");
+  for (var i = 0; i < links.length; i++) links[i].addEventListener("click", function () {
+    try { navigator.clipboard.writeText(msg).catch(function () {}); } catch (e) {}
+  });
   try {
     fetch("/api/reseller/api", { credentials: "same-origin" }).then(function (r) { return r.json(); })
       .then(function (j) { if (j && j.username) set(j.username); }).catch(function () {});

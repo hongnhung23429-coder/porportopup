@@ -201,6 +201,7 @@
         var tg = String(cfg.telegram).trim();
         if (tg && !/^https?:\/\//i.test(tg)) tg = "https://t.me/" + tg.replace(/^@/, "");
         document.querySelectorAll('a[href*="t.me/"], a.chat').forEach(function (a) {
+          if (a.hasAttribute("data-apply") || a.hasAttribute("data-keep-href")) return;   // keep links that carry their own target + prefilled text
           if (/porportopupii|kairozen_support|t\.me\//i.test(a.href) || a.classList.contains("chat")) {
             a.href = tg;
           }

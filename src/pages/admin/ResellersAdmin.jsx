@@ -80,6 +80,134 @@ function ApiTab({ picked, keys, reload }) {
   );
 }
 
+const ST = {
+  pending: ["រង់ចាំបង់ប្រាក់", "warn"],
+  paid: ["បានបង់ប្រាក់", "info"],
+  processing: ["កំពុងបញ្ចូល", "info"],
+  delivered: ["ជោគជ័យ", "ok"],
+  failed: ["បរាជ័យ", "bad"],
+};
+const ago = (t) => {
+  if (!t) return "—";
+  const m = Math.max(1, Math.round((Date.now() - t) / 60000));
+  if (m < 60) return `${m} នាទីមុន`;
+  const h = Math.round(m / 60);
+  return h < 24 ? `${h} ម៉ោងមុន` : `${Math.round(h / 24)} ថ្ងៃមុន`;
+};
+
+/** Orders tab: everything reseller accounts bought (website + API), with a summary per reseller. */
+function OrdersTab() {
+  const [d, setD] = useState(null);
+  const [err, setErr] = useState("");
+  const [q, setQ] = useState("");
+  const [status, setStatus] = useState("");
+  const [source, setSource] = useState("");
+  const [who, setWho] = useState("");
+  const [open, setOpen] = useState("");
+
+  const load = useCallback(async () => {
+    setErr("");
+    try {
+      const qs = new URLSearchParams();
+      if (q.trim()) qs.set("q", q.trim());
+      if (status) qs.set("status", status);
+      if (source) qs.set("source", source);
+      if (who) qs.set("reseller", who);
+      setD(await api(`/api/admin/reseller-orders?${qs.toString()}`));
+    } catch {
+      setErr("ផ្ទុក order មិនបាន");
+    }
+  }, [q, status, source, who]);
+
+  useEffect(() => {
+    const t = setTimeout(load, 250);
+    return () => clearTimeout(t);
+  }, [load]);
+
+  if (!d) return err ? <p className="ad-error">{err}</p> : <div className="ad-spin big" />;
+  const t = d.totals;
+  return (
+    <section className="ad-card ro">
+      <div className="rs-apihead">
+        <span className="rs-apiic">📦</span>
+        <div>
+          <b>Order របស់ Reseller</b>
+          <small>រាល់ការទិញរបស់គណនី reseller ទាំងពីវេបសាយ និងពី API។</small>
+        </div>
+        <button type="button" className="ad-btn soft ro-ref" onClick={load}><AIcon name="refresh" size={15} /></button>
+      </div>
+      <div className="ro-kpi">
+        <div><b>{t.orders}</b><span>Order សរុប</span></div>
+        <div><b>{t.today}</b><span>ថ្ងៃនេះ</span></div>
+        <div><b>{usd(t.spent)}</b><span>ចំណាយសរុប</span></div>
+        <div><b>{t.api}</b><span>តាម API</span></div>
+        <div className={t.pending ? "warn" : ""}><b>{t.pending}</b><span>រង់ចាំបង់</span></div>
+        <div className={t.failed ? "bad" : ""}><b>{t.failed}</b><span>បរាជ័យ</span></div>
+      </div>
+
+      {d.resellers.length ? (
+        <div className="ro-who">
+          <button type="button" className={!who ? "on" : ""} onClick={() => setWho("")}>ទាំងអស់</button>
+          {d.resellers.map((r) => (
+            <button key={r.id} type="button" className={who === r.id ? "on" : ""} onClick={() => setWho(who === r.id ? "" : r.id)}>
+              <span className="ro-av">{(r.username || r.id).slice(0, 1).toUpperCase()}</span>
+              <span className="ro-nm"><b>{r.username ? `@${r.username}` : `ID ${r.id}`}</b><small>{r.orders} order · {usd(r.spent)} · {ago(r.last)}</small></span>
+              {r.apiOrders ? <i>API {r.apiOrders}</i> : null}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <input className="rs-search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="ស្វែងរក Order ID, game, ID គោលដៅ, @username…" />
+      <div className="rs-chips ro-f">
+        {[["", "ទាំងអស់"], ["pending", "រង់ចាំ"], ["paid", "បង់រួច"], ["processing", "កំពុងបញ្ចូល"], ["delivered", "ជោគជ័យ"], ["failed", "បរាជ័យ"]].map(([v, l]) => (
+          <button key={v} type="button" className={status === v ? "on" : ""} onClick={() => setStatus(v)}>{l}</button>
+        ))}
+        <span className="ro-sep" />
+        {[["", "ប្រភពទាំងអស់"], ["web", "Website"], ["api", "API"]].map(([v, l]) => (
+          <button key={v} type="button" className={source === v ? "on" : ""} onClick={() => setSource(v)}>{l}</button>
+        ))}
+      </div>
+
+      {!d.orders.length ? <p className="ad-muted">មិនទាន់មាន order របស់ reseller ទេ។</p> : null}
+      {d.orders.map((o) => {
+        const [lbl, tone] = ST[o.status] || [o.status, "warn"];
+        const isOpen = open === o.id;
+        return (
+          <div key={o.id} className={`ro-row ${tone}`}>
+            <button type="button" className="ro-main" onClick={() => setOpen(isOpen ? "" : o.id)} aria-expanded={isOpen}>
+              <span className="ro-g">
+                <b>{o.game || "—"}</b>
+                <small>{o.pack}{o.qty > 1 ? ` × ${o.qty}` : ""}</small>
+              </span>
+              <span className="ro-r">
+                <b>{usd(o.total)}</b>
+                <span className={`ad-badge ${tone}`}>{lbl}</span>
+              </span>
+              <span className="ro-m">
+                <em className={o.source === "api" ? "api" : ""}>{o.source === "api" ? "API" : "Web"}</em>
+                <span>{o.reseller ? `@${o.reseller}` : `ID ${o.resellerId}`}</span>
+                <span>{ago(o.createdAt)}</span>
+              </span>
+            </button>
+            {isOpen ? (
+              <dl className="ro-det">
+                <dt>Order ID</dt><dd><code>{o.id}</code></dd>
+                <dt>គោលដៅ</dt><dd>{o.target || "—"}{o.nickname ? ` (${o.nickname})` : ""}</dd>
+                {o.ref ? (<><dt>API ref</dt><dd><code>{o.ref}</code></dd></>) : null}
+                <dt>បង្កើត</dt><dd>{when(o.createdAt)}</dd>
+                <dt>បង់ប្រាក់</dt><dd>{when(o.paidAt)}</dd>
+                {o.note ? (<><dt>Note</dt><dd>{o.note}</dd></>) : null}
+              </dl>
+            ) : null}
+          </div>
+        );
+      })}
+      {d.total > d.orders.length ? <p className="ad-muted">បង្ហាញ {d.orders.length} ចុងក្រោយ ក្នុងចំណោម {d.total}។ ប្រើការស្វែងរកដើម្បីរួមតូច។</p> : null}
+    </section>
+  );
+}
+
 export default function ResellersAdmin() {
   const [data, setData] = useState(null);
   const [picked, setPicked] = useState([]); // resellers
@@ -226,6 +354,7 @@ export default function ResellersAdmin() {
           <div className="rs-tabs">
             <button type="button" className={tab === "users" ? "on" : ""} onClick={() => setTab("users")}>អ្នកប្រើ <b>{picked.length}</b></button>
             <button type="button" className={tab === "api" ? "on" : ""} onClick={() => setTab("api")}>API <b>{keys.length}</b></button>
+            <button type="button" className={tab === "orders" ? "on" : ""} onClick={() => setTab("orders")}>Order</button>
             <button type="button" className={tab === "prices" ? "on" : ""} onClick={() => setTab("prices")}>តម្លៃ <b>{priced}</b></button>
           </div>
 
@@ -257,6 +386,8 @@ export default function ResellersAdmin() {
             </section>
           ) : tab === "api" ? (
             <ApiTab picked={picked} keys={keys} reload={loadKeys} />
+          ) : tab === "orders" ? (
+            <OrdersTab />
           ) : (
             <section className="ad-card rs-pr">
               <div className="rs-pr-top">
@@ -325,10 +456,10 @@ export default function ResellersAdmin() {
             </section>
           )}
 
-          <div className="ad-savebar">
+          {tab === "orders" ? null : <div className="ad-savebar">
             <span className={dirty ? "wait" : "ok"}>{dirty ? "មានការផ្លាស់ប្តូរមិនទាន់រក្សាទុក" : "គ្មានការផ្លាស់ប្តូរ"}</span>
             <button type="button" className="ad-btn primary" disabled={!dirty || busy} onClick={save}>{busy ? "…" : "រក្សាទុក"}</button>
-          </div>
+          </div>}
         </>
       )}
     </div>

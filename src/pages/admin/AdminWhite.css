@@ -1,0 +1,123 @@
+/* ============================================================
+   Porpor Admin — clean white theme (loaded last, wins over the others).
+   Admin is always light: AdminLayout removes html.dark while it is mounted.
+   ============================================================ */
+html.ad-mode { color-scheme: light; }
+
+.ad, .ad-login {
+  --ad-paper: #f5f7fb;
+  --ad-card: #ffffff;
+  --ad-ink: #0f1c33;
+  --ad-ink-2: #4a5a75;
+  --ad-ink-3: #8696ae;
+  --ad-line: #e6ebf3;
+  --ad-blue: #2563eb;
+  --ad-blue-soft: #eaf1ff;
+  --ad-shadow: 0 1px 2px rgba(15, 28, 51, .04), 0 8px 24px -14px rgba(15, 28, 51, .12);
+  color-scheme: light;
+}
+.ad { background: var(--ad-paper) !important; color: var(--ad-ink); }
+.ad-login { background: radial-gradient(700px 360px at 50% -20%, rgba(37, 99, 235, .10), transparent 65%), var(--ad-paper) !important; }
+
+/* sidebar: white with a hairline, blue pill for the active page */
+.ad-side { background: #fff !important; color: var(--ad-ink-2) !important; border-right: 1px solid var(--ad-line); box-shadow: 4px 0 24px -18px rgba(15, 28, 51, .25); }
+.ad-brand, .ad-brand b { color: var(--ad-ink) !important; }
+.ad-brand b { color: var(--ad-blue) !important; }
+.ad-side .ad-link { color: var(--ad-ink-2) !important; border-radius: 12px; font-weight: 600; transition: background .15s, color .15s; }
+.ad-side .ad-link small { color: var(--ad-ink-3) !important; opacity: 1; }
+.ad-side .ad-link:hover { background: #f1f5fb !important; color: var(--ad-ink) !important; }
+.ad-side .ad-link.active { background: var(--ad-blue-soft) !important; color: var(--ad-blue) !important; box-shadow: inset 3px 0 0 var(--ad-blue) !important; }
+.ad-side .ad-link.active small { color: #6b8fdc !important; }
+.ad-side-foot { border-top: 1px solid var(--ad-line) !important; }
+.ad-side-foot .ad-link, .ad-side-foot button { color: var(--ad-ink-2) !important; }
+.ad-logo { box-shadow: 0 6px 14px -4px rgba(37, 99, 235, .45) !important; }
+
+/* mobile top bar */
+.ad-mbar { background: rgba(255, 255, 255, .94) !important; color: var(--ad-ink) !important; border-bottom: 1px solid var(--ad-line) !important; backdrop-filter: blur(10px); }
+.ad-mbar .ad-brand, .ad-mbar b { color: var(--ad-ink) !important; }
+.ad-mbar-actions a, .ad-mbar-actions button { background: #f1f5fb !important; color: var(--ad-ink-2) !important; border: 1px solid var(--ad-line) !important; }
+
+/* page title */
+.ad-head h1 { color: var(--ad-ink); letter-spacing: -.01em; }
+.ad-head p { color: var(--ad-ink-3); }
+
+/* cards, inputs, tables */
+.ad-card { background: #fff !important; border: 1px solid var(--ad-line) !important; border-radius: 18px !important; box-shadow: var(--ad-shadow) !important; color: var(--ad-ink); }
+.ad input:not([type=checkbox]):not([type=radio]):not([type=range]), .ad select, .ad textarea { background: #fff; color: var(--ad-ink); border-color: #d9e1ee; }
+.ad input::placeholder, .ad textarea::placeholder { color: #9aa8bd; }
+.ad input:focus, .ad select:focus, .ad textarea:focus { border-color: var(--ad-blue) !important; box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); outline: none; }
+.ad-table th { background: #f8fafd; color: var(--ad-ink-2); }
+.ad-table td { border-color: var(--ad-line); }
+.ad-table tr:hover td { background: #f8fafd; }
+.ad-btn { background: #fff; color: var(--ad-ink); border: 1px solid #d9e1ee; }
+.ad-btn:hover { background: #f5f8fe; }
+.ad-btn.primary { background: linear-gradient(135deg, #3b82f6, #2563eb) !important; color: #fff !important; border: 0 !important; box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .6) !important; }
+.ad-muted { color: var(--ad-ink-3); }
+.ad-savebar { background: rgba(255, 255, 255, .96) !important; backdrop-filter: blur(8px); border-top: 1px solid var(--ad-line); }
+
+/* status badges (readable on white) */
+.ad-badge { font-weight: 800; border: 1px solid transparent; }
+.ad-badge.ok { background: #e8f8ef; color: #15803d; border-color: #c4ecd3; }
+.ad-badge.info { background: #eaf1ff; color: #1d4ed8; border-color: #cddcfb; }
+.ad-badge.warn { background: #fff6e0 !important; color: #a16207 !important; border-color: #f5e2b0; }
+.ad-badge.bad { background: #fdecec; color: #b91c1c; border-color: #f7cccc; }
+
+/* bottom tabs */
+.ad-tabs { background: rgba(255, 255, 255, .96) !important; backdrop-filter: blur(10px); }
+
+/* ---------- Resellers + Orders (written for dark, restyled for white) ---------- */
+.rs-stats div { background: linear-gradient(145deg, #eef4ff, #fff); border-color: #d6e3fb; }
+.rs-stats b { color: var(--ad-ink); }
+.rs-tabs button { background: #fff; border-color: #dbe3f0; color: var(--ad-ink-2); font-weight: 700; }
+.rs-tabs button.on { background: linear-gradient(135deg, #3b82f6, #2563eb); border-color: #2563eb; color: #fff; box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .6); }
+.rs-tabs button b { background: #eef2f8; color: var(--ad-ink-2); }
+.rs-tabs button.on b { background: rgba(255, 255, 255, .25); color: #fff; }
+.rs-user, .rs-api, .rs-prow, .ro-row { background: #fff; border-color: var(--ad-line); }
+.rs-user.on { background: #f1f6ff; border-color: #9dbcf6; }
+.rs-pick { background: #fff; }
+.rs-pick.on { background: #16a34a; }
+.rs-chips button { background: #fff; border-color: #dbe3f0; color: var(--ad-ink-2); }
+.rs-chips button.on { background: #0f1c33; border-color: #0f1c33; color: #fff; }
+.rs-search, .rs-add input { background: #f8fafd !important; border-color: #dbe3f0 !important; }
+.rs-pr, .ro { background: linear-gradient(180deg, #f1f6ff, #fff 140px), #fff !important; }
+.rs-game { background: #fff; border-color: #dbe3f0; color: var(--ad-ink); }
+.rs-game.on { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+.rs-game em { background: #eef2f8; color: var(--ad-ink-2); }
+.rs-bulk { background: linear-gradient(135deg, #eef4ff, #f5f0ff); border-color: #cdd8f7; color: var(--ad-ink); }
+.rs-bulk button, .rs-q button { background: #fff; color: #2563eb; border-color: #bcd0f7; }
+.rs-bulk button:hover, .rs-q button:hover { background: #2563eb; color: #fff; }
+.rs-bulk .clr { color: #dc2626; border-color: #f3b9b9; }
+.rs-bulk .clr:hover { background: #dc2626; color: #fff; }
+.rs-prow.set { background: linear-gradient(90deg, #eaf8ef, #fff); }
+.rs-prow.bad { background: linear-gradient(90deg, #fff4dd, #fff); }
+.rs-cur { background: #fff; border-color: #cfd9ea; box-shadow: inset 0 1px 3px rgba(15, 28, 51, .06); }
+.rs-prow.set .rs-cur { border-color: #22c55e; }
+.rs-pr-cnt { background: #e8f8ef; border-color: #bfe8cf; color: var(--ad-ink-2); }
+.rs-pr-cnt b { color: #15803d; }
+.rs-badge { background: #eef2f8; color: var(--ad-ink-2); }
+.rs-doclink, .rs-bulk { box-shadow: none; }
+.rs-doclink { background: #f1f6ff; border-color: #b5cdf7; }
+.rs-who a { color: #2563eb; }
+.rs-who small { color: var(--ad-ink-3); opacity: 1; }
+.rs-who small.rs-warn { color: #b45309; }
+.rs-apihead small { color: var(--ad-ink-3); opacity: 1; }
+.ro-kpi div { background: #fff; border-color: var(--ad-line); box-shadow: 0 1px 2px rgba(15, 28, 51, .04); }
+.ro-kpi b { color: var(--ad-ink); }
+.ro-kpi span { color: var(--ad-ink-3); opacity: 1; }
+.ro-kpi .warn { background: #fff7e6; border-color: #f2d99a; }
+.ro-kpi .bad { background: #fdeeee; border-color: #f2bcbc; }
+.ro-who > button { background: #fff; border-color: #dbe3f0; color: var(--ad-ink); }
+.ro-who > button.on { background: linear-gradient(135deg, #3b82f6, #2563eb); color: #fff; }
+.ro-who i { background: #e5edff; color: #1d4ed8; }
+.ro-nm small, .ro-g small, .ro-m, .ro-det dt { color: var(--ad-ink-3); opacity: 1; }
+.ro-who > button.on .ro-nm small { color: rgba(255, 255, 255, .85); }
+.ro-m em { background: #eef2f8; color: var(--ad-ink-2); }
+.ro-row { box-shadow: 0 1px 2px rgba(15, 28, 51, .04); transition: box-shadow .15s; }
+.ro-row:hover { box-shadow: 0 8px 20px -12px rgba(15, 28, 51, .22); }
+.ro-det { background: #f8fafd; }
+.ro-main { color: var(--ad-ink); }
+
+/* keep the hero stat on the same blue as everything else (was blue→purple) */
+.ad-stat:first-child { background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important; box-shadow: 0 18px 34px -16px rgba(37, 99, 235, .6) !important; }
+.ad-logo { background: linear-gradient(135deg, #3b82f6, #1d4ed8) !important; }
+.ad-card:hover { transform: none; box-shadow: 0 10px 28px -16px rgba(15, 28, 51, .2) !important; }

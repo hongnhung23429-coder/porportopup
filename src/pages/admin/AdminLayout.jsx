@@ -6,6 +6,7 @@ import "./AdminTheme.css";
 import "./AdminPro.css";
 import "./AdminDesign.css";
 import "./AdminReadable.css";
+import "./AdminWhite.css";
 
 export { api };
 
@@ -34,8 +35,18 @@ export default function AdminLayout({ adminPath = "pp-console" }) {
   const MORE_NAV = NAV.filter((n) => n.more);
 
   useEffect(() => {
-    document.documentElement.classList.add("ad-mode");
-    return () => document.documentElement.classList.remove("ad-mode");
+    // The admin is always white: drop html.dark while it is open (and keep it off if something re-adds it), restore it on leave.
+    const root = document.documentElement;
+    const wasDark = root.classList.contains("dark");
+    root.classList.add("ad-mode");
+    root.classList.remove("dark");
+    const mo = new MutationObserver(() => { if (root.classList.contains("dark")) root.classList.remove("dark"); });
+    mo.observe(root, { attributes: true, attributeFilter: ["class"] });
+    return () => {
+      mo.disconnect();
+      root.classList.remove("ad-mode");
+      if (wasDark) root.classList.add("dark");
+    };
   }, []);
 
   const [ready, setReady] = useState(false);

@@ -793,3 +793,65 @@ function persistLocks() {
     console.warn("[ip-locks] load failed:", e.message);
   }
 })();
+
+
+/**
+ * Detect scripted / non-browser buyers (tools, headless, missing browser signals).
+ * Soft signals only — combine with rate limits; do not rely on UA alone.
+ */
+export function detectScriptBuyer(req) {
+  const ua = String(clientUa(req) || "").toLowerCase();
+  const headers = req.headers || {};
+  const accept = String(headers["accept"] || "").toLowerCase();
+  const acceptLang = String(headers["accept-language"] || "");
+  const secFetchSite = String(headers["sec-fetch-site"] || "").toLowerCase();
+  const secFetchMode = String(headers["sec-fetch-mode"] || "").toLowerCase();
+  const secChUa = String(headers["sec-ch-ua"] || "");
+
+  const botUa =
+    /curl|wget|python-requests|python-urllib|go-http|java\/|okhttp|libwww|scrapy|httpclient|postman|insomnia|httpie|axios\/|node-fetch|undici|puppeteer|playwright|phantom|headless|selenium| mechanize|aiohttp|httpx/i.test(
+      ua,
+    );
+  if (botUa) return { blocked: true, reason: "bot_ua" };
+
+  // Browser-like clients usually send Accept with text/html or application/json + */*
+  if (!accept || accept === "*/*") {
+    // many legitimate XHR send application/json; only flag empty
+    if (!accept) return { blocked: true, reason: "no_accept" };
+  }
+
+  // Missing language on checkout is common for scripts
+  if (!acceptLang.trim()) return { blocked: true, reason: "no_accept_language" };
+
+  // Modern Chromium sends sec-ch-ua; pure scripts often omit all sec-fetch-*
+  const noSec =
+    !secFetchSite && !secFetchMode && !secChUa && !String(headers["sec-fetch-dest"] || "");
+  // Only treat as script if also no referer and looks like API client
+  const ref = String(headers["referer"] || headers["referrer"] || "");
+  if (noSec && !ref && /bot|spider|crawl/i.test(ua)) {
+    return { blocked: true, reason: "bot_signals" };
+  }
+
+  return { blocked: false, reason: null };
+}
+
+/**
+ * Express middleware: block scripted checkout / wallet topup attempts.
+ */
+export function blockScriptBuyer(req, res, next) {
+  try {
+    const hit = detectScriptBuyer(req);
+    if (hit.blocked) {
+      const ip = clientIp(req);
+      auditLog("script_buyer_blocked", { ip, reason: hit.reason, path: req.path });
+      maybeAlert(
+        `script_buyer:${ip}`,
+        `🛑 Script buyer blocked\n🌐 IP: ${ip}\n🔗 ${req.method} ${req.path}\n📊 reason: ${hit.reason}`,
+      );
+      return sendBlocked(req, res, "script_blocked", 60);
+    }
+  } catch (e) {
+    console.warn("[blockScriptBuyer]", e?.message || e);
+  }
+  return next();
+}

@@ -224,7 +224,9 @@ export const STATUS = {
   paid: { km: "បានបង់ប្រាក់", tone: "info" },
   processing: { km: "កំពុងបញ្ចូល", tone: "info" },
   delivered: { km: "ជោគជ័យ", tone: "ok" },
+  done: { km: "ជោគជ័យ", tone: "ok" },
   failed: { km: "បរាជ័យ", tone: "bad" },
+  rejected: { km: "បដិសេធ", tone: "bad" },
 };
 
 export function StatusBadge({ status }) {

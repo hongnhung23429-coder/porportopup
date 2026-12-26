@@ -281,8 +281,13 @@ function orderOwnedBy(req, o) {
   return !!(vid && o.visitorId && o.visitorId === vid);
 }
 
+/** Admin-delivered orders (Live Chat / Robux Send / Kai bot): once paid, the customer sees "completed" — the real status stays in admin. */
+function isManualDelivery(o) {
+  return o.deliveryType === "live_chat" || o.deliveryType === "robux_send" || !!o.kaiRoute || !!o.payViaKai;
+}
 function publicOrder(o) {
   if (!o) return o;
+  const manualDone = isManualDelivery(o) && ["paid", "queued", "processing"].includes(String(o.status || "").toLowerCase());
   return {
     id: o.id,
     gameId: o.gameId,
@@ -296,14 +301,14 @@ function publicOrder(o) {
     server: o.server,
     nickname: o.nickname,
     method: o.method,
-    status: o.status,
+    status: manualDone ? "delivered" : o.status,
     createdAt: o.createdAt,
     paidAt: o.paidAt || null,
     providerPaid: !!o.providerPaid,
-    needsManual: !!o.needsManual,
+    needsManual: manualDone ? false : !!o.needsManual,
     deliveryType: o.deliveryType || "topup",
     giftCode: o.giftCode || null,
-    note: o.note || "",
+    note: manualDone ? "" : o.note || "",
     telegramId: o.telegramId || null,
   };
 }

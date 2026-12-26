@@ -1,5 +1,5 @@
 import express from "express";
-import { cleanGuide, cleanSections, cleanSection } from "./guide.js";
+import { cleanGuide } from "./guide.js";
 import path from "path";
 import fs from "fs";
 import { fileURLToPath } from "url";
@@ -41,10 +41,8 @@ try { anajakTopup.bindSettings(() => getSettings()); } catch (_) {}
 import * as khmerSystemPay from "./khmerSystemPay.js";
 import * as liveChat from "./liveChat.js";
 import * as wallet from "./wallet.js";
-import * as tgUsers from "./tgUsers.js";
 import * as khmerTopup from "./khmerTopup.js";
 import * as foxTopup from "./foxTopup.js";
-import { credSource, TOPUP_SECRET_FIELDS, TOPUP_PLAIN_FIELDS } from "./credentials.js";
 import * as mlbbLookup from "./mlbbLookup.js";
 import * as anajakTopup from "./anajakTopup.js";
 import * as bay2game from "./bay2game.js";
@@ -78,9 +76,10 @@ import {
   adminTotpEnabled,
   adminTotpSecret,
   verifyAdminTotp,
+  blockScriptBuyer,
+  detectScriptBuyer,
 } from "./security.js";
 import { issueCsrf, csrfGuard } from "./csrf.js";
-import * as resellerApi from "./resellerApi.js";
 import * as branding from "./branding.js";
 import * as tg from "./telegramNotify.js";
 
@@ -202,27 +201,11 @@ if (CF_ORIGIN_SECRET) {
 }
 app.use(cookieParser());
 app.use(csrfGuard);
-// Blocked-IP viewer: https://block.<your-domain>/ (subdomain) or /blocked-ips on the main host. Page is a shell; data needs admin login.
-const BLOCK_PAGE = path.join(__dirname, "..", "public", "html", "blocked.html");
-const sendBlockPage = (res) => { res.setHeader("X-Robots-Tag", "noindex, nofollow"); res.setHeader("Cache-Control", "no-store"); res.sendFile(BLOCK_PAGE); };
-app.use((req, res, next) => {
-  if (req.method !== "GET" && req.method !== "HEAD") return next();
-  const host = String(req.hostname || "").toLowerCase();
-  if (host.startsWith("block.")) {
-    if (req.path === "/" || req.path === "/index.html") return sendBlockPage(res);
-    if (req.path.startsWith("/api/")) return next();
-    return res.redirect(302, "/");
-  }
-  next();
-});
-app.get("/blocked-ips", (_req, res) => sendBlockPage(res));
 // DDoS / flood shields on API (stricter) — pair with Cloudflare at edge
-app.use("/api/", globalApiShield({ perMin: 200, burst: 40, burstMs: 5_000 }));
-app.use("/api/", limit("api", { limit: 180, windowMs: 60_000 }));
+app.use("/api/", globalApiShield({ perMin: 100, burst: 20, burstMs: 5_000 }));
+app.use("/api/", limit("api", { limit: 90, windowMs: 60_000 }));
 // Flood shield for HTML pages (/, /game/:id, SPA routes, *.html): static assets and /api are excluded.
 // 150 page loads / min / IP is far above normal use; pair with Cloudflare at the edge.
-// Daily per-IP cap on sensitive endpoints (checkout / logins). Override with env DAILY_LIMIT (default 100).
-const DAILY_LIMIT = Math.max(1, Number(process.env.DAILY_LIMIT) || 100);
 const pageFloodLimiter = limit("page", { limit: 150, windowMs: 60_000 });
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -263,31 +246,8 @@ function calcCoupon(settings, code, subtotal) {
   return { ok: true, discount: Math.min(subtotal, round2(raw)), code: c };
 }
 
-/* ---------- Order ownership: a visitor only sees orders made in this browser or with their own Telegram login ---------- */
-function ensureVisitorId(req, res) {
-  let v = String(req.cookies?.porpor_vid || "");
-  if (!/^[a-f0-9]{24}$/.test(v)) {
-    v = crypto.randomBytes(12).toString("hex");
-    req.cookies = { ...(req.cookies || {}), porpor_vid: v };
-    if (res) res.cookie("porpor_vid", v, { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 400 * 86400_000, path: "/" });
-  }
-  return v;
-}
-function orderOwnedBy(req, o) {
-  if (!o) return false;
-  const user = tg.readTgSession(req.cookies?.porpor_tg);
-  if (user && o.tgUserId && String(o.tgUserId) === String(user.id)) return true;
-  const vid = String(req.cookies?.porpor_vid || "");
-  return !!(vid && o.visitorId && o.visitorId === vid);
-}
-
-/** Admin-delivered orders (Live Chat / Robux Send / Kai bot): once paid, the customer sees "completed" — the real status stays in admin. */
-function isManualDelivery(o) {
-  return o.deliveryType === "live_chat" || o.deliveryType === "robux_send" || !!o.kaiRoute || !!o.payViaKai;
-}
 function publicOrder(o) {
   if (!o) return o;
-  const manualDone = isManualDelivery(o) && ["paid", "queued", "processing"].includes(String(o.status || "").toLowerCase());
   return {
     id: o.id,
     gameId: o.gameId,
@@ -301,14 +261,14 @@ function publicOrder(o) {
     server: o.server,
     nickname: o.nickname,
     method: o.method,
-    status: manualDone ? "delivered" : o.status,
+    status: o.status,
     createdAt: o.createdAt,
     paidAt: o.paidAt || null,
     providerPaid: !!o.providerPaid,
-    needsManual: manualDone ? false : !!o.needsManual,
+    needsManual: !!o.needsManual,
     deliveryType: o.deliveryType || "topup",
     giftCode: o.giftCode || null,
-    note: manualDone ? "" : o.note || "",
+    note: o.note || "",
     telegramId: o.telegramId || null,
   };
 }
@@ -1178,9 +1138,7 @@ app.get("/api/catalog", async (req, res) => {
     const tgUser = tg.readTgSession(req.cookies?.porpor_tg);
     const applied = catalog.applyResellerToCatalog(games, settings, tgUser);
     // Short browser/CDN cache — catalog changes are admin-side, 15s is fine
-    // Reseller prices are per-user: never let a CDN/shared cache keep them
-    res.setHeader("Cache-Control", applied.isReseller ? "private, no-store" : "public, max-age=15, stale-while-revalidate=60");
-    res.setHeader("Vary", "Cookie");
+    res.setHeader("Cache-Control", "public, max-age=15, stale-while-revalidate=60");
     res.setHeader("X-Catalog-Ms", String(Date.now() - t0));
     res.json({
       games: applied.games,
@@ -1284,13 +1242,6 @@ app.post("/api/verify", limit("verify", { limit: 15, windowMs: 60_000 }), async 
     if (game.provider === "bay2game") {
       const raw = String(playerId || "").trim();
       if (raw.length >= 2) return res.json({ result: "valid", valid: true, soft: true, nickname: raw, message: "ID accepted — you can pay", provider: "bay2game" });
-      return res.json({ result: "invalid", valid: false, message: "Enter a valid ID" });
-    }
-    // Anajak has no player-lookup endpoint, and Fox without credentials cannot look anyone up: the Khmer
-    // supplier lookup below would only fail for these slugs, so accept the ID as entered.
-    if (game.provider === "anajak" || (game.provider === "fox" && !foxTopup.isFoxReady())) {
-      const raw = String(playerId || "").trim();
-      if (raw.length >= 2) return res.json({ result: "valid", valid: true, soft: true, nickname: raw, message: "ID accepted — you can pay", provider: game.provider });
       return res.json({ result: "invalid", valid: false, message: "Enter a valid ID" });
     }
     // Closed local product may still be sold via Dino/Khmer on Home — allow Check ID
@@ -1697,14 +1648,13 @@ function setTgCookie(res, user, req) {
   });
 }
 
-app.post("/api/auth/telegram", limit("tglogin", { limit: 20, windowMs: 60_000 }), limit("tglogin_day", { limit: DAILY_LIMIT, windowMs: 86_400_000 }), (req, res) => {
+app.post("/api/auth/telegram", limit("tglogin", { limit: 20, windowMs: 60_000 }), (req, res) => {
   const v = tg.verifyTelegramLogin(req.body || {});
   if (!v.ok) {
     console.warn("[tg-login]", v.error, req.body?.id);
     return res.status(401).json({ error: v.error || "unauthorized" });
   }
   setTgCookie(res, v.user, req);
-  tgUsers.record(v.user);
   auditLog("tg_login", { tgId: v.user.id, username: v.user.username, ip: clientIp(req) });
   res.json({ ok: true, user: v.user });
 });
@@ -1733,7 +1683,6 @@ fetch('/api/auth/telegram',{method:'POST',credentials:'include',headers:{'Conten
     );
   }
   setTgCookie(res, v.user, req);
-  tgUsers.record(v.user);
   auditLog("tg_login", { tgId: v.user.id, username: v.user.username, ip: clientIp(req), via: "callback" });
   let dest = "/?tg_login=ok";
   try {
@@ -1753,7 +1702,6 @@ fetch('/api/auth/telegram',{method:'POST',credentials:'include',headers:{'Conten
 app.get("/api/auth/me", (req, res) => {
   const user = tg.readTgSession(req.cookies?.porpor_tg);
   if (!user) return res.json({ ok: false, user: null });
-  tgUsers.record(user);
   const w = wallet.getWallet(user);
   res.json({ ok: true, user, wallet: { balance: w.balance } });
 });
@@ -1766,7 +1714,7 @@ app.get("/api/wallet", (req, res) => {
 });
 
 /** Create QR top-up into user wallet (min $1). */
-app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 }), async (req, res) => {
+app.post("/api/wallet/topup", blockScriptBuyer, limit("checkout", { limit: 8, windowMs: 60_000 }), async (req, res) => {
   try {
     const user = tg.readTgSession(req.cookies?.porpor_tg);
     if (!user) return res.status(401).json({ error: "login_required" });
@@ -1796,7 +1744,6 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
       tgUserId: String(user.id || ""),
       tgUsername: user.username || "",
       method: "wallet_topup",
-      visitorId: ensureVisitorId(req, res),
       ip: clientIp(req),
       createdAt: Date.now(),
     });
@@ -1914,7 +1861,7 @@ app.post("/api/auth/logout", (req, res) => {
   res.json({ ok: true });
 });
 
-async function checkoutCreateHandler(req, res, next) {
+app.post("/api/checkout/create", blockScriptBuyer, limit("checkout", { limit: 8, windowMs: 60_000 }), async (req, res, next) => {
   try {
   const body = req.body || {};
   const settings = getSettings();
@@ -1924,7 +1871,7 @@ async function checkoutCreateHandler(req, res, next) {
   if (!rielPay.isReady("env")) {
     return res.status(503).json({
       error: "not_configured",
-      detail: "payment_key_missing", // RIELPAY_API_KEY not set on Render
+      detail: "Payment not ready — set RIELPAY_API_KEY on Render",
     });
   }
   if (!body.gameId || !body.packId) {
@@ -1958,7 +1905,6 @@ async function checkoutCreateHandler(req, res, next) {
   try {
     found = await catalog.findPack(body.gameId, body.packId);
   } catch (e) {
-    console.error("[checkout] catalog_unavailable:", body.gameId, body.packId, e && e.message ? e.message : e);
     return res.status(502).json({ error: "catalog_unavailable" });
   }
   if (!found) return res.status(400).json({ error: "pack_unavailable" });
@@ -2017,7 +1963,7 @@ async function checkoutCreateHandler(req, res, next) {
   // Reseller fixed price (USD) when logged-in TG user is in reseller list
   const tgUser = tg.readTgSession(req.cookies?.porpor_tg);
   const isRes = catalog.isResellerUser(settings, tgUser);
-  const fixedRp = isRes ? catalog.resellerFixedPrice(settings, found.pack.id, found.game.id) : null;
+  const fixedRp = isRes ? catalog.resellerFixedPrice(settings, found.pack.id) : null;
   const unitPrice = fixedRp != null ? fixedRp : Number(found.pack.price);
   const unitCost = Number(found.pack.cost) || 0;
   const subtotal = round2(unitPrice * qty);
@@ -2091,12 +2037,8 @@ async function checkoutCreateHandler(req, res, next) {
     })(),
     giftCode: null,
     status: "pending",
-    visitorId: ensureVisitorId(req, res),
-    tgUserId: (tg.readTgSession(req.cookies?.porpor_tg) || {}).id ? String(tg.readTgSession(req.cookies?.porpor_tg).id) : undefined,
     clientIp: clientIp(req),
     userAgent: clientUa(req),
-    apiRef: req._resellerApi ? req._resellerApi.ref : undefined,
-    source: req._resellerApi ? "reseller_api" : undefined,
     createdAt: Date.now(),
   });
 
@@ -2326,181 +2268,6 @@ async function checkoutCreateHandler(req, res, next) {
     console.error("[checkout] unexpected:", e && e.stack ? e.stack : e);
     if (!res.headersSent) res.status(500).json({ error: "server_error" });
   }
-}
-app.post("/api/checkout/create", limit("checkout", { limit: 20, windowMs: 60_000 }), limit("checkout_day", { limit: DAILY_LIMIT, windowMs: 86_400_000 }), checkoutCreateHandler);
-
-/* ───────────── Reseller API (/api/v1) ─────────────
-   Auth: header  Authorization: Bearer pp_live_…   or   X-API-Key: pp_live_…
-   Orders are paid from the reseller's wallet balance (top up on the website) at the reseller price. */
-const apiHits = new Map(); // key owner → { n, t }
-function apiRateOk(id, max = 60) {
-  const now = Date.now();
-  const h = apiHits.get(id);
-  if (!h || now - h.t > 60_000) { apiHits.set(id, { n: 1, t: now }); return true; }
-  h.n += 1;
-  return h.n <= max;
-}
-setInterval(() => { const now = Date.now(); for (const [k, v] of apiHits) if (now - v.t > 120_000) apiHits.delete(k); }, 120_000).unref?.();
-
-function resellerApiAuth(req, res, next) {
-  const auth = String(req.headers.authorization || "");
-  const key = (auth.toLowerCase().startsWith("bearer ") ? auth.slice(7) : String(req.headers["x-api-key"] || "")).trim();
-  const row = resellerApi.findByKey(key);
-  if (!row) return res.status(401).json({ ok: false, error: "invalid_api_key" });
-  if (row.disabled) return res.status(403).json({ ok: false, error: "api_disabled" });
-  const user = { id: row.tgId, username: row.username || "", first_name: "", last_name: "", photo_url: "" };
-  if (!catalog.isResellerUser(getSettings(), user)) return res.status(403).json({ ok: false, error: "not_a_reseller" });
-  if (!apiRateOk(row.tgId)) return res.status(429).json({ ok: false, error: "rate_limited", detail: "max 60 requests/minute" });
-  resellerApi.touch(row.tgId);
-  req._reseller = user;
-  next();
-}
-
-app.get("/api/v1/balance", resellerApiAuth, (req, res) => {
-  const w = wallet.getWallet(req._reseller);
-  res.json({ ok: true, username: req._reseller.username || null, balance: w.balance, currency: "USD" });
-});
-
-app.get("/api/v1/products", resellerApiAuth, async (req, res) => {
-  try {
-    const settings = getSettings();
-    const onlyGame = String(req.query.gameId || "").trim();
-    let games = await catalog.publicCatalog();
-    games = catalog.applyResellerToCatalog(games, settings, req._reseller).games || games || [];
-    const out = games
-      .filter((g) => g.open !== false && (!onlyGame || String(g.id) === onlyGame))
-      .map((g) => ({
-        gameId: g.id,
-        name: g.name || g.nameKm || g.id,
-        needsUserId: g.requireUsername !== false,
-        needsZone: !!g.hasZone,
-        servers: Array.isArray(g.servers) ? g.servers.map((x) => x.value) : [],
-        deliveryType: g.deliveryType || "topup",
-        packs: (g.packs || []).map((p) => ({
-          packId: p.id,
-          name: p.name,
-          price: p.price,
-          retailPrice: p.resellerPrice ? p.retailPrice : p.price,
-          resellerPrice: !!p.resellerPrice,
-        })),
-      }));
-    res.json({ ok: true, currency: "USD", games: out });
-  } catch (e) {
-    res.status(502).json({ ok: false, error: "catalog_unavailable" });
-  }
-});
-
-function apiOrderView(o) {
-  return {
-    orderId: o.id,
-    ref: o.apiRef || null,
-    status: o.status,
-    gameId: o.gameId,
-    packId: o.packId,
-    packName: o.packName,
-    qty: o.qty,
-    total: o.total,
-    userId: o.userId,
-    zoneId: o.zoneId || "",
-    server: o.server || "",
-    createdAt: o.createdAt,
-    paidAt: o.paidAt || null,
-    note: o.note || "",
-  };
-}
-
-app.post("/api/v1/orders", resellerApiAuth, async (req, res, next) => {
-  const b = req.body || {};
-  const ref = String(b.ref || "").trim().slice(0, 64);
-  const tgId = String(req._reseller.id);
-  // Retry-safe: the same ref returns the order that was already created
-  if (ref) {
-    const prev = listOrders().find((o) => o.source === "reseller_api" && String(o.tgUserId || "") === tgId && o.apiRef === ref);
-    if (prev) return res.json({ ok: true, duplicate: true, order: apiOrderView(prev) });
-  }
-  req._resellerApi = { ref: ref || undefined };
-  req.body = {
-    gameId: b.gameId, packId: b.packId, userId: b.userId, zoneId: b.zoneId, server: b.server,
-    qty: b.qty, payMethod: "wallet",
-  };
-  req.cookies = { ...(req.cookies || {}), porpor_tg: tg.signTgSession(req._reseller) };
-  const sendJson = res.json.bind(res);
-  res.json = (body) => {
-    if (res.statusCode >= 400 || !body || body.error) {
-      return sendJson({ ok: false, error: (body && body.error) || "order_failed", detail: (body && body.detail) || undefined, balance: body && body.balance });
-    }
-    const o = getOrder(body.orderId);
-    auditLog("reseller_api_order", { orderId: body.orderId, tg: tgId, ref: ref || null });
-    return sendJson({ ok: true, order: o ? apiOrderView(o) : { orderId: body.orderId, status: body.status }, balance: body.wallet ? body.wallet.balance : undefined });
-  };
-  return checkoutCreateHandler(req, res, next);
-});
-
-app.get("/api/v1/orders/:id", resellerApiAuth, async (req, res) => {
-  let o = getOrder(String(req.params.id || ""));
-  if (!o || o.source !== "reseller_api" || String(o.tgUserId || "") !== String(req._reseller.id)) {
-    return res.status(404).json({ ok: false, error: "not_found" });
-  }
-  try {
-    if (o.status === "processing" && o.ktOrderCode) o = await pollKtStatus(o);
-  } catch {}
-  res.json({ ok: true, order: apiOrderView(o) });
-});
-
-app.get("/api/v1/orders", resellerApiAuth, (req, res) => {
-  const lim = Math.min(100, Math.max(1, Number(req.query.limit) || 20));
-  const list = listOrders()
-    .filter((o) => o.source === "reseller_api" && String(o.tgUserId || "") === String(req._reseller.id))
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-    .slice(0, lim)
-    .map(apiOrderView);
-  res.json({ ok: true, orders: list });
-});
-
-/* Reseller page (Telegram login): see / create / revoke own API key */
-function resellerPageUser(req, res) {
-  const user = tg.readTgSession(req.cookies?.porpor_tg);
-  if (!user) { res.status(401).json({ error: "login_required" }); return null; }
-  if (!catalog.isResellerUser(getSettings(), user)) { res.status(403).json({ error: "not_a_reseller" }); return null; }
-  return user;
-}
-function sameOriginCsrf(req, res) {
-  const c = String(req.cookies?.porpor_csrf || ""), h = String(req.headers["x-csrf-token"] || "");
-  if (!c || !h || c !== h) { res.status(403).json({ error: "csrf" }); return false; }
-  return true;
-}
-app.get("/api/reseller/api", (req, res) => {
-  const user = tg.readTgSession(req.cookies?.porpor_tg);
-  res.setHeader("Cache-Control", "private, no-store");
-  if (!user) return res.json({ ok: true, loggedIn: false, isReseller: false });
-  const isRes = catalog.isResellerUser(getSettings(), user);
-  if (!isRes) return res.json({ ok: true, loggedIn: true, isReseller: false, username: user.username || "" });
-  res.json({ ok: true, loggedIn: true, isReseller: true, username: user.username || "", balance: wallet.getWallet(user).balance, key: resellerApi.keyInfo(user.id) });
-});
-app.post("/api/reseller/api/key", limit("reseller_key", { limit: 10, windowMs: 3_600_000 }), (req, res) => {
-  if (!sameOriginCsrf(req, res)) return;
-  const user = resellerPageUser(req, res); if (!user) return;
-  const info = resellerApi.keyInfo(user.id);
-  if (info && info.disabled) return res.status(403).json({ error: "api_disabled" });
-  const key = resellerApi.generateKey(user.id, user.username);
-  auditLog("reseller_api_key_new", { tg: String(user.id), u: user.username || "" });
-  res.json({ ok: true, apiKey: key, key: resellerApi.keyInfo(user.id), note: "Copy it now — it is shown only once." });
-});
-app.post("/api/reseller/api/revoke", (req, res) => {
-  if (!sameOriginCsrf(req, res)) return;
-  const user = resellerPageUser(req, res); if (!user) return;
-  resellerApi.revokeKey(user.id);
-  auditLog("reseller_api_key_revoke", { tg: String(user.id) });
-  res.json({ ok: true });
-});
-app.get("/api/admin/reseller-api", adminAuth, (_req, res) => {
-  res.json({ ok: true, keys: resellerApi.listKeys() });
-});
-app.post("/api/admin/reseller-api/:id/revoke", adminAuth, (req, res) => {
-  res.json({ ok: resellerApi.revokeKey(req.params.id) });
-});
-app.post("/api/admin/reseller-api/:id/disable", adminAuth, (req, res) => {
-  res.json({ ok: resellerApi.setDisabled(req.params.id, !!(req.body && req.body.disabled)) });
 });
 
 
@@ -2730,7 +2497,7 @@ app.post("/api/webhook/rielpay", async (req, res) => {
 
 app.get("/api/checkout/:id/status", limit("paystatus", { limit: 30, windowMs: 60_000 }), async (req, res) => {
   let order = getOrder(req.params.id);
-  if (!order || !orderOwnedBy(req, order)) return res.status(404).json({ error: "not_found" });
+  if (!order) return res.status(404).json({ error: "not_found" });
 
   if (order.status === "failed" && (order.providerPaid || order.paidAt)) {
     order = updateOrder(order.id, {
@@ -2893,35 +2660,21 @@ app.get("/api/admin/anajak/services", adminAuth, async (req, res) => {
 });
 
 app.get("/api/orders/track", async (req, res) => {
-  res.setHeader("Cache-Control", "private, no-store");
   const q = String(req.query.q || "").trim().toLowerCase();
   if (!q) return res.json([]);
   let order = listOrders().find((o) => o.id.toLowerCase() === q);
-  // Someone else's order looks exactly like an order that does not exist
-  if (!order || !orderOwnedBy(req, order)) return res.json([]);
+  if (!order) return res.json([]);
   // User left pay page but opens Track later — still confirm + deliver
   order = await tryConfirmPayment(order, { source: "track", ip: clientIp(req) });
   if (order.status === "processing" && order.ktOrderCode) order = await pollKtStatus(order);
   res.json([publicOrder(order)]);
 });
 
-// History of the visitor's own orders (this browser, plus everything on their Telegram login)
-app.get("/api/orders/mine", (req, res) => {
-  res.setHeader("Cache-Control", "private, no-store");
-  const list = listOrders()
-    .filter((o) => !o.walletTopup && o.source !== "reseller_api" && orderOwnedBy(req, o))
-    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
-    .slice(0, 50)
-    .map(publicOrder);
-  const user = tg.readTgSession(req.cookies?.porpor_tg);
-  res.json({ ok: true, loggedIn: !!user, orders: list });
-});
-
 app.get("/api/admin/login-config", limit("login", { limit: 30, windowMs: 60_000 }), (_req, res) => {
   res.json({ totpEnabled: adminTotpEnabled() });
 });
 
-app.post("/api/admin/login", limit("login", { limit: 10, windowMs: 60_000 }), limit("login_day", { limit: DAILY_LIMIT, windowMs: 86_400_000 }), (req, res) => {
+app.post("/api/admin/login", limit("login", { limit: 10, windowMs: 60_000 }), (req, res) => {
   const ip = clientIp(req);
   const allowed = checkLoginAllowed(ip);
   if (!allowed.ok) {
@@ -3034,6 +2787,37 @@ app.post("/api/admin/security/test-ddos", adminAuth, async (req, res) => {
 });
 
 
+
+app.post("/api/admin/security/lock-ip", adminAuth, (req, res) => {
+  const ip = String(req.body?.ip || "").trim().slice(0, 64);
+  if (!ip || ip === "unknown") return res.status(400).json({ error: "need_ip" });
+  // default 24h; max 7 days
+  let minutes = Number(req.body?.minutes);
+  if (!Number.isFinite(minutes) || minutes <= 0) minutes = 24 * 60;
+  minutes = Math.min(minutes, 7 * 24 * 60);
+  const reason = String(req.body?.reason || "admin_manual").slice(0, 80);
+  const until = lockIp(ip, minutes, reason);
+  try { auditLog("admin_lock_ip", { ip, minutes, reason }); } catch {}
+  try {
+    const hrs = (minutes / 60).toFixed(minutes % 60 === 0 ? 0 : 1);
+    tg.notifyChannel(
+      `🛑 <b>ADMIN IP LOCK</b>\n` +
+      `🌐 IP: <code>${ip}</code>\n` +
+      `⏱ Duration: <b>${hrs}h</b> (${minutes} min)\n` +
+      `📌 Reason: ${reason}\n` +
+      `🔓 Until: <code>${new Date(until).toISOString()}</code>`
+    ).catch(() => {});
+  } catch {}
+  res.json({
+    ok: true,
+    ip,
+    minutes,
+    until: new Date(until).toISOString(),
+    remainingSec: Math.max(0, Math.ceil((until - Date.now()) / 1000)),
+    locked: isIpLocked(ip),
+  });
+});
+
 app.post("/api/admin/security/unlock-ip", adminAuth, (req, res) => {
   const ip = String(req.body?.ip || "").trim().slice(0, 64);
   if (!ip) return res.status(400).json({ error: "need_ip" });
@@ -3054,15 +2838,6 @@ app.get("/api/admin/security/status", adminAuth, (_req, res) => {
   ]});
 });
 
-app.post("/api/admin/security/lock-ip", adminAuth, (req, res) => {
-  const ip = String(req.body?.ip || "").trim().slice(0, 64);
-  if (!/^[0-9a-fA-F:.]{3,45}$/.test(ip) || !(ip.includes(".") || ip.includes(":"))) return res.status(400).json({ error: "bad_ip" });
-  if (ip === clientIp(req)) return res.status(400).json({ error: "that_is_your_own_ip" });
-  lockIp(ip, 10 * 365 * 24 * 60, "manual_admin");
-  try { auditLog("admin_lock_ip", { ip }); } catch {}
-  res.json({ ok: true, ip, locked: listLockedIps() });
-});
-
 app.get("/api/admin/security/locked", adminAuth, (_req, res) => {
   res.json({ ok: true, locked: listLockedIps() });
 });
@@ -3075,115 +2850,6 @@ app.post("/api/admin/logout", (req, res) => {
 
 
 /** Full data backup (admin only) — download regularly */
-
-// Data for the "pick resellers" admin page (saving goes through PUT /api/admin/settings)
-app.get("/api/admin/resellers", adminAuth, async (_req, res) => {
-  try {
-    const s = getSettings() || {};
-    const games = await catalog.publicCatalog();
-    res.setHeader("Cache-Control", "no-store");
-    res.json({
-      ok: true,
-      users: tgUsers.listKnown(listOrders(), wallet.listAll()),
-      resellers: s.resellers || [],
-      prices: s.resellerPrices || {},
-      games: games
-        .map((g) => ({
-          id: String(g.id),
-          name: g.name || g.nameKm || g.id,
-          packs: (g.packs || []).map((p) => ({ id: String(p.id), name: p.name || p.id, price: Number(p.price) || 0, cost: Number(p.cost) || 0 })),
-        }))
-        .filter((g) => g.packs.length),
-    });
-  } catch (e) {
-    console.warn("[admin-resellers]", e.message);
-    res.status(500).json({ error: "load_failed" });
-  }
-});
-
-/* Reseller orders for the admin: every order placed by a reseller account (website or API), newest first, plus a summary per reseller. */
-app.get("/api/admin/reseller-orders", adminAuth, (req, res) => {
-  try {
-    const s = getSettings() || {};
-    const all = listOrders();
-    const names = new Map();
-    for (const u of tgUsers.listKnown(all, wallet.listAll())) names.set(String(u.id), String(u.username || "").replace(/^@/, ""));
-    const mine = [];
-    for (const o of all) {
-      if (o.walletTopup) continue;
-      const id = String(o.tgUserId || "");
-      if (!id) continue;
-      const uname = names.get(id) || "";
-      if (o.source !== "reseller_api" && !catalog.isResellerUser(s, { id, username: uname })) continue;
-      mine.push({ o, id, uname });
-    }
-    const q = String(req.query.q || "").trim().toLowerCase();
-    const status = String(req.query.status || "").trim();
-    const who = String(req.query.reseller || "").trim();
-    const src = String(req.query.source || "").trim();
-    const day = 86_400_000;
-    const now = Date.now();
-    const ok = (o) => o.status === "delivered" || o.status === "paid" || o.status === "processing";
-    // summary per reseller (counts every matching order, ignoring the list filters)
-    const by = new Map();
-    for (const { o, id, uname } of mine) {
-      const r = by.get(id) || { id, username: uname, orders: 0, apiOrders: 0, paid: 0, spent: 0, today: 0, last: 0 };
-      r.orders++;
-      if (o.source === "reseller_api") r.apiOrders++;
-      if (ok(o)) { r.paid++; r.spent += Number(o.total) || 0; }
-      if (now - (Number(o.createdAt) || 0) < day) r.today++;
-      r.last = Math.max(r.last, Number(o.createdAt) || 0);
-      by.set(id, r);
-    }
-    let rows = mine;
-    if (who) rows = rows.filter((x) => x.id === who);
-    if (status) rows = rows.filter((x) => (x.o.status || "delivered") === status);
-    if (src === "api") rows = rows.filter((x) => x.o.source === "reseller_api");
-    if (src === "web") rows = rows.filter((x) => x.o.source !== "reseller_api");
-    if (q) {
-      rows = rows.filter(({ o, uname }) =>
-        [o.id, o.userId, o.gameName, o.packName, o.nickname, o.apiRef, uname].some((v) => String(v || "").toLowerCase().includes(q)));
-    }
-    rows.sort((a, b) => (Number(b.o.createdAt) || 0) - (Number(a.o.createdAt) || 0));
-    const total = rows.length;
-    const orders = rows.slice(0, 300).map(({ o, id, uname }) => ({
-      id: o.id,
-      status: o.status || "delivered",
-      source: o.source === "reseller_api" ? "api" : "web",
-      resellerId: id,
-      reseller: uname,
-      game: o.gameName || o.gameId || "",
-      pack: o.packName || o.packId || "",
-      qty: Number(o.qty) || 1,
-      total: Number(o.total) || 0,
-      target: [o.userId, o.zoneId || o.server].filter(Boolean).join(" · "),
-      nickname: o.nickname || "",
-      ref: o.apiRef || "",
-      note: o.note || "",
-      createdAt: Number(o.createdAt) || 0,
-      paidAt: Number(o.paidAt) || 0,
-    }));
-    const sum = [...by.values()].sort((a, b) => b.last - a.last);
-    res.setHeader("Cache-Control", "no-store");
-    res.json({
-      ok: true,
-      total,
-      orders,
-      resellers: sum.map((r) => ({ ...r, spent: Math.round(r.spent * 100) / 100 })),
-      totals: {
-        orders: mine.length,
-        api: mine.filter((x) => x.o.source === "reseller_api").length,
-        today: sum.reduce((a, r) => a + r.today, 0),
-        spent: Math.round(sum.reduce((a, r) => a + r.spent, 0) * 100) / 100,
-        pending: mine.filter((x) => x.o.status === "pending").length,
-        failed: mine.filter((x) => x.o.status === "failed").length,
-      },
-    });
-  } catch (e) {
-    console.warn("[admin-reseller-orders]", e.message);
-    res.status(500).json({ error: "load_failed" });
-  }
-});
 
 const WALLET_ID_RE = /^[0-9]{3,20}$/;
 app.get("/api/admin/wallets", adminAuth, (req, res) => {
@@ -3328,8 +2994,24 @@ app.get("/api/admin/orders/:id", adminAuth, (req, res) => {
 
 app.patch("/api/admin/orders/:id", adminAuth, async (req, res) => {
   const patch = {};
-  if (req.body?.status !== undefined) patch.status = req.body.status;
+  let stIn = req.body?.status;
+  if (stIn !== undefined) {
+    // "done" is alias of delivered for manual/non-API fulfill
+    const raw = String(stIn).toLowerCase();
+    patch.status = raw === "done" ? "delivered" : stIn;
+  }
   if (req.body?.note !== undefined) patch.note = req.body.note;
+  if (req.body?.needsManual !== undefined) patch.needsManual = !!req.body.needsManual;
+  // Manual Done / Rejected: clear queue + timestamps
+  const nextSt = String(patch.status || "").toLowerCase();
+  if (nextSt === "delivered" || nextSt === "done") {
+    patch.needsManual = false;
+    patch.deliveredAt = Date.now();
+    if (!patch.note) patch.note = "Manual Done";
+  } else if (nextSt === "rejected" || nextSt === "cancelled" || nextSt === "canceled") {
+    patch.needsManual = false;
+    patch.rejectedAt = Date.now();
+  }
   let o = updateOrder(req.params.id, patch);
   if (!o) return res.status(404).json({ error: "not_found" });
   if (req.body?.fulfill) {
@@ -3408,36 +3090,6 @@ function cleanImageUrl(v) {
 }
 
 
-// Which IP does the rate limiter see? If many visitors share one IP (Cloudflare edge), raise TRUST_PROXY to 2 on Render.
-app.get("/api/admin/ip-debug", adminAuth, (req, res) => {
-  res.json({
-    seenByLimiter: req.ip,
-    trustProxy: app.get("trust proxy"),
-    xForwardedFor: req.headers["x-forwarded-for"] || "",
-    cfConnectingIp: req.headers["cf-connecting-ip"] || "",
-    viaCloudflare: !!req.headers["cf-ray"],
-    hint: req.headers["cf-ray"] && String(app.get("trust proxy")) === "1" ? "Cloudflare is in front: set TRUST_PROXY=2 on Render so each visitor gets their own limit" : "",
-  });
-});
-
-// Telegram login check: which bot + which origin the login popup will use. BotFather /setdomain must be exactly this host, on exactly this bot.
-app.get("/api/admin/tg-login-debug", adminAuth, async (req, res) => {
-  const botId = await resolveTelegramBotId().catch(() => "");
-  let host = String(req.headers["x-forwarded-host"] || req.get("host") || "").split(",")[0].trim();
-  const pubUrl = String(process.env.PUBLIC_SITE_URL || process.env.SITE_URL || "").trim().replace(/\/$/, "");
-  try { if (pubUrl) host = new URL(pubUrl).host; else if (host === "porportopup.com") host = "www.porportopup.com"; } catch {}
-  res.json({
-    botUsername: tg.botUsername ? tg.botUsername() : "",
-    botId,
-    originSentToTelegram: "https://" + host,
-    setDomainInBotFatherMustBe: host,
-    requestHost: req.get("host"),
-    publicSiteUrlEnv: pubUrl,
-    loginReady: !!tg.isLoginReady?.(),
-    hint: "In @BotFather: /setdomain -> choose bot @" + (tg.botUsername ? tg.botUsername() : "?") + " -> send exactly: " + host,
-  });
-});
-
 app.get("/api/admin/rielpay-test", adminAuth, async (_req, res) => {
   try {
     res.json(await rielPay.diagnose());
@@ -3501,7 +3153,6 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     "robuxAutoEnabled", "robuxCookie", "robuxGroupId", "robuxTotpSecret",
     "paymentGateway", "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey", "anajakApiUrl",
     "specialItems",
-    ...TOPUP_SECRET_FIELDS, ...TOPUP_PLAIN_FIELDS,
   ];
   const patch = {};
   for (const k of allowed) {
@@ -3564,21 +3215,6 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     patch.robuxAutoEnabled = !!patch.robuxAutoEnabled;
   }
   // ABA PayWay (RielPay) keys may be set in Admin Settings (or env overrides at runtime)
-  // Topup API credentials (Admin -> Services). Empty / masked = keep saved value; "__CLEAR__" removes it.
-  // ENV values on the host always override these at runtime.
-  let topupChanged = false;
-  for (const k of TOPUP_SECRET_FIELDS) {
-    if (!(k in patch)) continue;
-    const raw = String(patch[k] ?? "").trim();
-    if (raw === "" || raw.includes("•")) { delete patch[k]; continue; }
-    patch[k] = raw === "__CLEAR__" ? "" : raw.replace(/[\s\u200b\ufeff]+/g, "").slice(0, 400);
-    topupChanged = true;
-  }
-  if ("foxUid" in patch) {
-    patch.foxUid = String(patch.foxUid || "").replace(/\D/g, "").slice(0, 20);
-    topupChanged = true;
-  }
-  if (topupChanged) { try { catalog.clearPublicCatalogCache?.(); } catch {} }
   if (patch.rielpayApiKey === "" || patch.rielpayApiKey === "••••••••") {
     delete patch.rielpayApiKey; // keep existing
   }
@@ -3619,7 +3255,7 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     const src = patch.resellerPrices && typeof patch.resellerPrices === "object" ? patch.resellerPrices : {};
     const out = {};
     for (const [k, v] of Object.entries(src)) {
-      const id = String(k).trim().slice(0, 160);
+      const id = String(k).trim().slice(0, 80);
       const n = Number(v);
       if (!id || !Number.isFinite(n) || n <= 0) continue;
       out[id] = Math.round(n * 100) / 100;
@@ -3629,35 +3265,6 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
   const saved = updateSettings(patch);
   try { rielPay.bindSettings(() => getSettings()); } catch (_) {}
   res.json(maskSettings(saved));
-});
-
-/** Which topup credentials are configured and where they come from (never returns the values). */
-app.get("/api/admin/topup-api/status", adminAuth, (_req, res) => {
-  const row = (names, key) => { const source = credSource(names, key); return { configured: source !== "none", source }; };
-  res.json({
-    khmer: { ready: khmerTopup.isTopupReady(), apiKey: row(["KHMER_TOPUP_API_KEY"], "khmerTopupApiKey") },
-    fox: {
-      ready: foxTopup.isFoxReady(),
-      uid: row(["FOX_TOPUP_UID", "FOX_UID"], "foxUid"),
-      apiKey: row(["FOX_TOPUP_API_KEY", "FOX_API_KEY"], "foxApiKey"),
-      apiSecret: row(["FOX_TOPUP_API_SECRET", "FOX_API_SECRET"], "foxApiSecret"),
-    },
-    b2g: { ready: bay2game.isBay2GameReady(), apiKey: row(["BAY2GAME_API_KEY"], "bay2gameApiKey") },
-  });
-});
-
-app.post("/api/admin/topup-api/test", adminAuth, async (req, res) => {
-  const id = String(req.body?.id || "");
-  const fns = { khmer: () => khmerTopup.getBalance(), fox: () => foxTopup.getBalance(), b2g: () => bay2game.getBalance() };
-  if (!fns[id]) return res.status(400).json({ ok: false, error: "unknown provider" });
-  try {
-    const b = await fns[id]();
-    const bal = b && typeof b === "object" ? (b.balance ?? b.data?.balance ?? null) : b;
-    res.json({ ok: true, balance: bal });
-  } catch (e) {
-    console.warn(`[topup-api] test ${id} failed:`, e?.code || "", String(e?.message || e).slice(0, 160));
-    res.json({ ok: false, error: String(e?.message || "failed").slice(0, 160) });
-  }
 });
 
 app.get("/api/admin/payment-test", adminAuth, async (_req, res) => {
@@ -3757,7 +3364,6 @@ app.put("/api/admin/local-products", adminAuth, (req, res) => {
             category: (String(p.category || "").trim().toLowerCase() === "gift card" ? "Roblox" : String(p.category || "Roblox")),
             bonus: p.bonus ? String(p.bonus).trim().slice(0, 24) : "",
             tag: p.tag ? String(p.tag).trim().slice(0, 24) : "",
-            section: cleanSection(p.section),
             image: img,
           };
         })
@@ -3805,7 +3411,6 @@ app.put("/api/admin/local-products", adminAuth, (req, res) => {
         customerNoteEn: String(g.customerNoteEn || "").trim().slice(0, 1000),
         supportContact: String(g.supportContact || "https://t.me/kairozen_support").trim().slice(0, 120),
         safetyGuide: cleanGuide(g.safetyGuide),
-        sectionTitles: cleanSections(g.sectionTitles),
         packs,
       };
     })
@@ -4273,13 +3878,6 @@ if (fs.existsSync(DIST)) {
   app.get("/login", (req, res, next) => {
     if (!sendHtml(res, "login.html")) return next();
   });
-  // Old receipt URL (/success?code=…) now shows the new v2 invoice page.
-  app.get("/success", (req, res, next) => {
-    const c = String(req.query.code || "").trim();
-    if (c && /^[A-Za-z0-9_-]+$/.test(c)) return res.redirect(302, "/invoice/" + encodeURIComponent(c));
-    if (sendV2(res, "invoice.html")) return;
-    return next();
-  });
   app.get(["/invoice", "/invoice/:id"], (req, res, next) => {
     if (sendV2(res, "invoice.html")) return;
     return next();
@@ -4380,19 +3978,6 @@ if (fs.existsSync(DIST)) {
     }
     return res.redirect(302, "/track");
   });
-  app.get(["/reseller-api", "/api-docs"], (_req, res) => {
-    const tries = [
-      path.join(ROOT, "public", "html", "v2", "reseller-api.html"),
-      path.join(DIST, "html", "v2", "reseller-api.html"),
-    ];
-    for (const fp of tries) {
-      if (fs.existsSync(fp)) {
-        res.setHeader("Cache-Control", "no-cache");
-        return res.sendFile(path.resolve(fp));
-      }
-    }
-    return res.redirect(302, "/reseller");
-  });
   app.get("/reseller-desk", (_req, res) => {
     const tries = [
       path.join(ROOT, "public", "html", "v2", "reseller.html"),
@@ -4423,7 +4008,6 @@ if (fs.existsSync(DIST)) {
       "/orders",
       "/support",
       "/reseller",
-      "/reseller-api",
       "/legal",
       "/special",
     ];

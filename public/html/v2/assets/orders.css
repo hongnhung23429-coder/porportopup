@@ -55,3 +55,14 @@
 @keyframes trkp{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.trk-live::before{animation:none}.trk-go,.trk-act a,.trk-act button{transition:none}}
 @media (max-width:560px){.trk{padding-top:30px}.trk-search{flex-direction:column}.trk-go{width:100%}.trk-head{flex-direction:column;align-items:flex-start}.trk-grid{grid-template-columns:minmax(0,1fr)}.trk-grid div{padding:12px 16px}.trk-act{padding:14px 16px 18px}.trk-note{margin:10px 16px 0}}
+
+/* my orders list */
+#trk-mine{margin-top:18px;display:grid;gap:10px}
+.trk-mine-h{margin:4px 0 2px;font-size:16px;color:#172554;display:flex;gap:8px;align-items:baseline}.trk-mine-h small{font-size:11px;opacity:.6;letter-spacing:.6px}
+.trk-mine-empty{text-align:center;font-size:13px;color:#64748b;margin:6px 0}
+.trk-mi{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:13px 15px;border-radius:16px;border:1px solid #dbe5f6;background:#fff;color:#0f172a;cursor:pointer;font:inherit;box-shadow:0 6px 16px rgba(15,23,42,.08)}
+.trk-mi:hover{border-color:#3b82f6}
+.trk-mi .g{display:grid;gap:2px;min-width:0}.trk-mi .g b{font-size:14.5px}.trk-mi .g small{font-size:12px;color:#64748b}
+.trk-mi .r{display:grid;gap:4px;justify-items:end;flex:none}.trk-mi .r b{font-size:15px;color:#172554}
+.trk-mi .r i{font-style:normal;font-size:11px;font-weight:800;padding:3px 9px;border-radius:99px;background:#fef3c7;color:#92400e}
+.trk-mi .r i.ok{background:#d1fae5;color:#047857}.trk-mi .r i.bad{background:#fee2e2;color:#b91c1c}

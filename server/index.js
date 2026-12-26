@@ -263,6 +263,24 @@ function calcCoupon(settings, code, subtotal) {
   return { ok: true, discount: Math.min(subtotal, round2(raw)), code: c };
 }
 
+/* ---------- Order ownership: a visitor only sees orders made in this browser or with their own Telegram login ---------- */
+function ensureVisitorId(req, res) {
+  let v = String(req.cookies?.porpor_vid || "");
+  if (!/^[a-f0-9]{24}$/.test(v)) {
+    v = crypto.randomBytes(12).toString("hex");
+    req.cookies = { ...(req.cookies || {}), porpor_vid: v };
+    if (res) res.cookie("porpor_vid", v, { httpOnly: true, sameSite: "lax", secure: isProd, maxAge: 400 * 86400_000, path: "/" });
+  }
+  return v;
+}
+function orderOwnedBy(req, o) {
+  if (!o) return false;
+  const user = tg.readTgSession(req.cookies?.porpor_tg);
+  if (user && o.tgUserId && String(o.tgUserId) === String(user.id)) return true;
+  const vid = String(req.cookies?.porpor_vid || "");
+  return !!(vid && o.visitorId && o.visitorId === vid);
+}
+
 function publicOrder(o) {
   if (!o) return o;
   return {
@@ -1773,6 +1791,7 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
       tgUserId: String(user.id || ""),
       tgUsername: user.username || "",
       method: "wallet_topup",
+      visitorId: ensureVisitorId(req, res),
       ip: clientIp(req),
       createdAt: Date.now(),
     });
@@ -2067,6 +2086,8 @@ async function checkoutCreateHandler(req, res, next) {
     })(),
     giftCode: null,
     status: "pending",
+    visitorId: ensureVisitorId(req, res),
+    tgUserId: (tg.readTgSession(req.cookies?.porpor_tg) || {}).id ? String(tg.readTgSession(req.cookies?.porpor_tg).id) : undefined,
     clientIp: clientIp(req),
     userAgent: clientUa(req),
     apiRef: req._resellerApi ? req._resellerApi.ref : undefined,
@@ -2704,7 +2725,7 @@ app.post("/api/webhook/rielpay", async (req, res) => {
 
 app.get("/api/checkout/:id/status", limit("paystatus", { limit: 30, windowMs: 60_000 }), async (req, res) => {
   let order = getOrder(req.params.id);
-  if (!order) return res.status(404).json({ error: "not_found" });
+  if (!order || !orderOwnedBy(req, order)) return res.status(404).json({ error: "not_found" });
 
   if (order.status === "failed" && (order.providerPaid || order.paidAt)) {
     order = updateOrder(order.id, {
@@ -2867,14 +2888,28 @@ app.get("/api/admin/anajak/services", adminAuth, async (req, res) => {
 });
 
 app.get("/api/orders/track", async (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
   const q = String(req.query.q || "").trim().toLowerCase();
   if (!q) return res.json([]);
   let order = listOrders().find((o) => o.id.toLowerCase() === q);
-  if (!order) return res.json([]);
+  // Someone else's order looks exactly like an order that does not exist
+  if (!order || !orderOwnedBy(req, order)) return res.json([]);
   // User left pay page but opens Track later — still confirm + deliver
   order = await tryConfirmPayment(order, { source: "track", ip: clientIp(req) });
   if (order.status === "processing" && order.ktOrderCode) order = await pollKtStatus(order);
   res.json([publicOrder(order)]);
+});
+
+// History of the visitor's own orders (this browser, plus everything on their Telegram login)
+app.get("/api/orders/mine", (req, res) => {
+  res.setHeader("Cache-Control", "private, no-store");
+  const list = listOrders()
+    .filter((o) => !o.walletTopup && o.source !== "reseller_api" && orderOwnedBy(req, o))
+    .sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 50)
+    .map(publicOrder);
+  const user = tg.readTgSession(req.cookies?.porpor_tg);
+  res.json({ ok: true, loggedIn: !!user, orders: list });
 });
 
 app.get("/api/admin/login-config", limit("login", { limit: 30, windowMs: 60_000 }), (_req, res) => {

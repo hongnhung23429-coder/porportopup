@@ -67,6 +67,26 @@
       .catch(function () { btn.disabled = false; if (!quiet) msg("មិនអាចទាញទិន្នន័យបានទេ។ សូមព្យាយាមម្តងទៀត។", "err"); });
   }
   document.getElementById("trk-form").onsubmit = function (e) { e.preventDefault(); go(inp.value); };
+
+  /* My order history — only orders made in this browser or on this Telegram login */
+  var mine = document.getElementById("trk-mine");
+  function loadMine() {
+    if (!mine) return;
+    fetch("/api/orders/mine", { credentials: "same-origin", cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
+      var l = (j && j.orders) || [];
+      if (!l.length) { mine.innerHTML = '<p class="trk-mine-empty">' + (j && j.loggedIn ? "មិនទាន់មាន Order ទេ។" : "ចូល Telegram ដើម្បីមើល Order ទាំងអស់របស់អ្នកពីគ្រប់ឧបករណ៍។") + "</p>"; return; }
+      mine.innerHTML = '<h3 class="trk-mine-h">ប្រវត្តិ Order របស់ខ្ញុំ <small>MY ORDERS</small></h3>' + l.map(function (o) {
+        var s = stage(o.status);
+        return '<button type="button" class="trk-mi" data-id="' + E(o.id) + '"><span class="g"><b>' + E(o.gameName || "Order") + "</b><small>" + E(o.packName || "") + (o.qty > 1 ? " × " + E(o.qty) : "") + " · " + E(when(o.createdAt)) + '</small></span><span class="r"><b>' + E(M(o.total)) + '</b><i class="' + s.kind + '">' + E(s.label) + "</i></span></button>";
+      }).join("");
+    }).catch(function () {});
+  }
+  if (mine) mine.addEventListener("click", function (e) {
+    var b = e.target.closest(".trk-mi"); if (!b) return;
+    var id = b.getAttribute("data-id"); inp.value = id; go(id);
+    try { res.scrollIntoView({ behavior: "smooth", block: "start" }); } catch (x) {}
+  });
+  loadMine();
   var pre = new URLSearchParams(location.search).get("order");
   if (pre) { inp.value = pre; go(pre); }
 })();

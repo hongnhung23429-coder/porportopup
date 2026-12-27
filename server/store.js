@@ -167,21 +167,16 @@ export function maskSettings(s) {
 export function clearDiskSecretsWhenEnvSet() {
   try {
     const patch = {};
+    // Payment keys: never keep on disk — Render env only
+    patch.rielpayApiKey = "";
+    patch.rielpayWebhookSecret = "";
+    patch.daloApiKey = "";
+    patch.daloWebhookSecret = "";
+    patch.kaiAbaKey = "";
+    patch.kaiAbaMerchant = "";
     // tgBotToken: keep Admin Settings value (env still preferred at runtime)
     if ((process.env.ANAJAK_API_KEY || process.env.ANAJAK_KEY || "").trim()) {
       patch.anajakApiKey = "";
-    }
-    if ((process.env.RIELPAY_API_KEY || "").trim()) {
-      patch.rielpayApiKey = "";
-    }
-    if ((process.env.RIELPAY_WEBHOOK_SECRET || "").trim()) {
-      patch.rielpayWebhookSecret = "";
-    }
-    if ((process.env.DALO_API_KEY || "").trim()) {
-      patch.daloApiKey = "";
-    }
-    if ((process.env.DALO_WEBHOOK_SECRET || "").trim()) {
-      patch.daloWebhookSecret = "";
     }
     if ((process.env.KAI_BOT_TOKEN || process.env.KAI_ORDER_BOT_TOKEN || "").trim()) {
       patch.kaiBotToken = "";

@@ -897,6 +897,7 @@ app.get("/api/settings", (_req, res) => {
     announcementKm: s.announcementKm,
     announcementEn: s.announcementEn,
     welcomePopup: cleanWelcomePopup(s.welcomePopup),
+    popularGames: cleanPopularGames(s.popularGames),
     maintenance: s.maintenance,
     logoUrl: s.logoUrl || "",
     bannerUrls: Array.isArray(s.bannerUrls) ? s.bannerUrls : [],
@@ -3590,6 +3591,26 @@ function cleanWelcomePopup(w) {
   };
 }
 
+/** Admin-chosen "Popular games" row on the home page: ordered game ids (catalog slugs), title, max count. */
+function cleanPopularGames(p) {
+  p = p && typeof p === "object" ? p : {};
+  const txt = (v, n) => String(v || "").replace(/\r/g, "").trim().slice(0, n);
+  const seen = new Set();
+  const slugs = (Array.isArray(p.slugs) ? p.slugs : [])
+    .map((x) => String(x || "").trim().slice(0, 120))
+    .filter((x) => x && !seen.has(x) && seen.add(x))
+    .slice(0, 24);
+  return {
+    enabled: p.enabled !== false,
+    titleKm: txt(p.titleKm, 60) || "ហ្គេមពេញនិយម",
+    titleEn: txt(p.titleEn, 60) || "Popular games",
+    slugs,
+    max: Math.min(24, Math.max(1, Math.floor(Number(p.max)) || 6)),
+    // when no games are picked: fill with games flagged "featured" in Admin → Services
+    autoFeatured: p.autoFeatured !== false,
+  };
+}
+
 function cleanImageUrl(v) {
   const s = String(v || "").trim();
   if (/^\/uploads\/[\w.-]{1,100}$/.test(s)) return s;
@@ -3684,7 +3705,7 @@ app.get("/api/admin/pay-rotate", adminAuth, (_req, res) => {
 app.put("/api/admin/settings", adminAuth, (req, res) => {
   const body = req.body || {};
   const allowed = [
-    "siteName", "taglineKm", "taglineEn", "telegram", "messenger", "announcementKm", "announcementEn", "welcomePopup", "kaiBotToken", "kaiOrderBotToken", "kaiBotUsername", "kaiChatId", "kaiChannelId", "kaiRouteGames", "kaiAbaKey", "kaiAbaMerchant",
+    "siteName", "taglineKm", "taglineEn", "telegram", "messenger", "announcementKm", "announcementEn", "welcomePopup", "popularGames", "kaiBotToken", "kaiOrderBotToken", "kaiBotUsername", "kaiChatId", "kaiChannelId", "kaiRouteGames", "kaiAbaKey", "kaiAbaMerchant",
     "supportEmail", "maintenance", "coupons", "autoTopup", "topupProvider", "logoUrl", "bannerUrls", "localProducts",
     "deliveryHours", "tickerSoldBase", "tickerSoldLabel", "resellers", "resellerPrices",
     "tgBotToken", "tgBotUsername", "tgChannelId",
@@ -3709,6 +3730,7 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     next.rev = sig(prev) === sig(next) ? prev.rev : Date.now();
     patch.welcomePopup = next;
   }
+  if (patch.popularGames !== undefined) patch.popularGames = cleanPopularGames(patch.popularGames);
   if (patch.logoUrl !== undefined) patch.logoUrl = cleanImageUrl(patch.logoUrl);
   if (patch.logoUrl !== undefined) branding.clearBrandingCache();
   if (patch.bannerUrls !== undefined) {

@@ -40,6 +40,8 @@ const DEFAULT_SETTINGS = {
     frequency: "session",
     rev: 4,
   },
+  /** Home "Popular games" row (Admin → Settings → ហ្គេមពេញនិយម) */
+  popularGames: { enabled: true, titleKm: "ហ្គេមពេញនិយម", titleEn: "Popular games", slugs: [], max: 6, autoFeatured: true },
   supportEmail: "support@kairozen_support.com",
   maintenance: false,
   /** Site logo (uploaded via Admin → Settings) — "" = use the default "PP" mark */

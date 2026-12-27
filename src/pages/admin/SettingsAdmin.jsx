@@ -69,6 +69,24 @@ export default function SettingsAdmin() {
     setForm((f) => ({ ...f, [key]: value }));
     setDirty(true);
   }
+  const [catGames, setCatGames] = useState([]);
+  useEffect(() => {
+    fetch("/api/catalog", { credentials: "include" })
+      .then((r) => r.json())
+      .then((d) => setCatGames((d && d.games) || []))
+      .catch(() => {});
+  }, []);
+  const pg = form.popularGames || { enabled: true, slugs: [], max: 6, autoFeatured: true };
+  function setPg(patch) {
+    setForm((f) => ({ ...f, popularGames: { ...(f.popularGames || { enabled: true, slugs: [], max: 6, autoFeatured: true }), ...patch } }));
+  }
+  function movePg(i, d) {
+    const a = [...(pg.slugs || [])];
+    const j = i + d;
+    if (j < 0 || j >= a.length) return;
+    [a[i], a[j]] = [a[j], a[i]];
+    setPg({ slugs: a });
+  }
   function setWp(key, value) {
     setForm((f) => ({ ...f, welcomePopup: { ...(f.welcomePopup || {}), [key]: value } }));
     setDirty(true);
@@ -98,6 +116,7 @@ export default function SettingsAdmin() {
           bannerUrls: (form.bannerUrls || []).filter(Boolean).slice(0, 5),
           specialItems: Array.isArray(form.specialItems) ? form.specialItems : [],
           welcomePopup: form.welcomePopup || {},
+          popularGames: form.popularGames || {},
           tgBotUsername: String(form.tgBotUsername || "").trim().replace(/^@/, ""),
           tgChannelId: String(form.tgChannelId || "").trim(),
         };
@@ -426,6 +445,57 @@ export default function SettingsAdmin() {
       </div>
 
       <div hidden={tab !== "general"}>
+      <section className="ad-card">
+        <h2>ហ្គេមពេញនិយម (ទំព័រដើម)</h2>
+        <p className="ad-hint">ជ្រើសហ្គេមដែលចង់បង្ហាញជួរមុខនៅទំព័រដើម ហើយរៀបលំដាប់ដោយប៊ូតុង ↑ ↓ ។ បើមិនជ្រើសអ្វី នឹងបង្ហាញហ្គេមដែលបើក "featured" ក្នុង Services ។</p>
+        <label className="ad-row" style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 10 }}>
+          <Switch checked={pg.enabled !== false} onChange={(v) => setPg({ enabled: v })} />
+          <span>បង្ហាញផ្នែកនេះ</span>
+        </label>
+        <div className="ad-grid-2">
+          <Field label="ចំណងជើង (ខ្មែរ)">
+            <input value={pg.titleKm || ""} maxLength={60} placeholder="ហ្គេមពេញនិយម" onChange={(e) => setPg({ titleKm: e.target.value })} />
+          </Field>
+          <Field label="ចំនួនអតិបរមា">
+            <input type="number" min={1} max={24} value={pg.max || 6} onChange={(e) => setPg({ max: Number(e.target.value) || 6 })} />
+          </Field>
+        </div>
+        <label style={{ display: "flex", gap: 8, alignItems: "center", margin: "8px 0" }}>
+          <input type="checkbox" checked={pg.autoFeatured !== false} onChange={(e) => setPg({ autoFeatured: e.target.checked })} />
+          <span>បើមិនទាន់ជ្រើស ប្រើហ្គេម "featured" ស្វ័យប្រវត្តិ</span>
+        </label>
+        <div style={{ display: "grid", gap: 6, margin: "10px 0" }}>
+          {(pg.slugs || []).map((id, i) => {
+            const g = catGames.find((x) => String(x.id) === String(id));
+            return (
+              <div key={id} style={{ display: "flex", alignItems: "center", gap: 8, padding: "6px 10px", border: "1px solid #e5e7eb", borderRadius: 10, background: "#fff" }}>
+                <b style={{ width: 22 }}>{i + 1}</b>
+                <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{g ? g.name : id}</span>
+                <button type="button" className="ad-btn soft" onClick={() => movePg(i, -1)} disabled={i === 0}>↑</button>
+                <button type="button" className="ad-btn soft" onClick={() => movePg(i, 1)} disabled={i === (pg.slugs || []).length - 1}>↓</button>
+                <button type="button" className="ad-btn soft" onClick={() => setPg({ slugs: (pg.slugs || []).filter((x) => x !== id) })}>✕</button>
+              </div>
+            );
+          })}
+        </div>
+        <Field label="បន្ថែមហ្គេម">
+          <select
+            value=""
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v && !(pg.slugs || []).includes(v)) setPg({ slugs: [...(pg.slugs || []), v] });
+            }}
+          >
+            <option value="">— ជ្រើសហ្គេម —</option>
+            {catGames
+              .filter((g) => !(pg.slugs || []).includes(String(g.id)))
+              .map((g) => (
+                <option key={g.id} value={g.id}>{g.name}</option>
+              ))}
+          </select>
+        </Field>
+        <p className="ad-hint">ចុច "Save" ខាងក្រោម ដើម្បីរក្សាទុក។</p>
+      </section>
       <section className="ad-card">
         <h2>Pop-up ពេលចូលវេបសាយ</h2>
         <p className="ad-hint">បង្ហាញម្តងពេលអតិថិជនចូលហាង (ទំព័រដើម, Help, Reseller, Orders, Wallet)។ កែអត្ថបទ នោះអ្នកដែលបានបិទរួចនឹងឃើញថ្មីម្តងទៀត។</p>

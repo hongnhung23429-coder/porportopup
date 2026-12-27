@@ -34,6 +34,8 @@
     .then(function (r) { return r.json(); })
     .then(function (s) {
       if (!s) return;
+      popCfg = s.popularGames || null;
+      if (games.length) drawPopular();
       var banners = Array.isArray(s.bannerUrls) ? s.bannerUrls.filter(Boolean) : [];
       var bannerEl = document.querySelector(".banner");
       if (bannerEl && banners.length) {
@@ -85,6 +87,35 @@
     .catch(function () {
       bindPromoCopy();
     });
+
+  var popCfg = null;
+  function gameCard(g) {
+    var from = minPrice(g), mark = E(String(g.name || "?").trim().charAt(0).toUpperCase());
+    return '<a class="game" href="/game/' + encodeURIComponent(g.id) + '"><div class="img">' +
+      (g.image ? '<img src="' + E(g.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">' : "") +
+      mark + "</div><p>" + E(g.name) + "</p>" +
+      (from != null ? "<small>From " + M(from) + "</small>" : "") + '<span class="buy">ទិញឥឡូវ</span></a>';
+  }
+  // Admin-controlled "Popular games" row (Admin → Settings → ហ្គេមពេញនិយម)
+  function drawPopular() {
+    var sec = document.getElementById("popular"), pg = document.getElementById("popularGrid");
+    if (!sec || !pg) return;
+    var c = popCfg;
+    if (!c || c.enabled === false || !games.length) { sec.hidden = true; pg.hidden = true; return; }
+    var open = games.filter(function (g) { return g.open !== false; }), list = [];
+    (c.slugs || []).forEach(function (id) {
+      var g = open.filter(function (x) { return String(x.id) === String(id); })[0];
+      if (g) list.push(g);
+    });
+    if (!list.length && c.autoFeatured !== false)
+      list = open.filter(function (g) { return g.famous || g.hot || g.featured; });
+    list = list.slice(0, Math.max(1, Number(c.max) || 6));
+    if (!list.length) { sec.hidden = true; pg.hidden = true; return; }
+    var h = sec.querySelector("[data-pop-title]");
+    if (h) h.textContent = c.titleKm || "ហ្គេមពេញនិយម";
+    pg.innerHTML = list.map(gameCard).join("");
+    sec.hidden = false; pg.hidden = false;
+  }
 
   var grid = document.getElementById("grid"),
     count = document.getElementById("count"),
@@ -148,6 +179,7 @@
     .then(function (d) {
       games = (d && d.games) || [];
       draw(q ? q.value : "");
+      drawPopular();
     })
     .catch(function () {
       if (grid)

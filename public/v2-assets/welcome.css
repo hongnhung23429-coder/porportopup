@@ -5,12 +5,11 @@ html.vw-lock { overflow: hidden; }
 .vw[open] .vw-card { animation: vwPop .36s cubic-bezier(.2, .9, .3, 1.12); }
 .vw-card { position: relative; display: flex; flex-direction: column; max-height: calc(100dvh - 24px); background: #fff; border-radius: 28px; overflow: hidden; box-shadow: 0 40px 80px -24px rgba(8, 30, 90, .7), 0 0 0 1px rgba(255, 255, 255, .35); }
 
-.vw-img { position: relative; flex: none; background: linear-gradient(160deg, #eaf2ff, #d7e6ff); }
-.vw-img::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 38px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff); pointer-events: none; }
-.vw-img img { display: block; width: 100%; height: auto; max-height: 230px; object-fit: contain; }
+.vw-img { position: relative; flex: none; background: #0b1e4a; }
+.vw-img img { display: block; width: 100%; height: auto; max-height: 240px; object-fit: cover; object-position: center; }
 .vw-hero { flex: none; height: 120px; display: grid; place-items: center; font-size: 48px; background: radial-gradient(circle at 20% 20%, rgba(255, 255, 255, .35), transparent 50%), linear-gradient(135deg, #3b82f6, #1d4ed8 60%, #1e3a8a); }
 
-.vw-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 22px 0; }
+.vw-body { position: relative; z-index: 1; flex: 1 1 auto; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: -12px; padding: 22px 22px 0; background: #fff; border-radius: 26px 26px 0 0; }
 .vw-title { margin: 0 0 10px; font-size: 22px; line-height: 1.4; font-weight: 800; color: #0b1b3a; text-wrap: balance; }
 .vw-text p { margin: 0 0 10px; font-size: 15px; line-height: 1.75; color: #4a5a75; overflow-wrap: anywhere; }
 .vw-text b { color: #1d4ed8; font-weight: 800; }

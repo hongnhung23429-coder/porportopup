@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 540" role="img" aria-labelledby="t">
+  <title id="t">PORPOR TOPUP reseller programme</title>
+  <defs>
+    <radialGradient id="bg" cx=".5" cy=".42" r=".8"><stop offset="0" stop-color="#1d4ed8"/><stop offset=".45" stop-color="#0f2a72"/><stop offset="1" stop-color="#050d26"/></radialGradient>
+    <radialGradient id="halo" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#7cc0ff" stop-opacity=".75"/><stop offset=".5" stop-color="#3b82f6" stop-opacity=".25"/><stop offset="1" stop-color="#3b82f6" stop-opacity="0"/></radialGradient>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff1b8"/><stop offset=".45" stop-color="#f6c453"/><stop offset="1" stop-color="#b97a14"/></linearGradient>
+    <linearGradient id="goldL" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f6c453" stop-opacity="0"/><stop offset=".5" stop-color="#ffe9a0"/><stop offset="1" stop-color="#f6c453" stop-opacity="0"/></linearGradient>
+    <linearGradient id="d1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9f6ff"/><stop offset="1" stop-color="#7cc4ff"/></linearGradient>
+    <linearGradient id="d2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8fd0ff"/><stop offset="1" stop-color="#2f7bff"/></linearGradient>
+    <linearGradient id="d3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1536a8"/></linearGradient>
+    <linearGradient id="d4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2563eb"/><stop offset="1" stop-color="#0b1f6e"/></linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".20"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#9ccaff" stop-opacity=".45"/></linearGradient>
+    <filter id="blur8"><feGaussianBlur stdDeviation="8"/></filter>
+    <filter id="blur3"><feGaussianBlur stdDeviation="3"/></filter>
+    <filter id="drop" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="16" stdDeviation="16" flood-color="#020a24" flood-opacity=".55"/></filter>
+    <clipPath id="clipL"><rect x="70" y="140" width="270" height="260" rx="28"/></clipPath>
+  </defs>
+
+  <rect width="1200" height="540" fill="url(#bg)"/>
+  <!-- light rays -->
+  <g opacity=".16"><path d="M600 -20 L380 540 H470 Z" fill="#9ccaff"/><path d="M600 -20 L560 540 H640 Z" fill="#cfe6ff"/><path d="M600 -20 L730 540 H820 Z" fill="#9ccaff"/></g>
+  <!-- stars -->
+  <g fill="#fff"><circle cx="90" cy="60" r="1.800" opacity=".7"/><circle cx="210" cy="110" r="1.200" opacity=".6"/><circle cx="340" cy="46" r="1.600" opacity=".7"/><circle cx="470" cy="92" r="1.100" opacity=".5"/><circle cx="760" cy="60" r="1.500" opacity=".7"/><circle cx="880" cy="104" r="1.200" opacity=".6"/><circle cx="1010" cy="50" r="1.800" opacity=".7"/><circle cx="1120" cy="120" r="1.300" opacity=".6"/><circle cx="60" cy="470" r="1.400" opacity=".5"/><circle cx="1150" cy="470" r="1.400" opacity=".5"/><circle cx="300" cy="500" r="1.200" opacity=".5"/><circle cx="930" cy="506" r="1.200" opacity=".5"/></g>
+
+  <circle cx="600" cy="255" r="230" fill="url(#halo)"/>
+
+  <!-- left glass card: wholesale prices -->
+  <g filter="url(#drop)">
+    <rect x="70" y="140" width="270" height="260" rx="28" fill="url(#glass)"/>
+    <rect x="70.500" y="140.500" width="269" height="259" rx="27.500" fill="none" stroke="url(#rim)" stroke-width="1.500"/>
+  </g>
+  <g font-family="Inter,Arial,sans-serif">
+    <rect x="94" y="164" width="34" height="34" rx="11" fill="url(#gold)"/>
+    <path d="M104 181l5.500 5.500L119 175" stroke="#7a4a05" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="140" y="187" font-size="19" font-weight="800" fill="#fff" letter-spacing="1.500">WHOLESALE</text>
+    <g>
+      <rect x="94" y="214" width="222" height="48" rx="14" fill="#fff" fill-opacity=".10"/>
+      <path d="M116 226h14l8 10-15 18-15-18z" fill="url(#d2)"/><path d="M107 236h18" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>
+      <rect x="150" y="228" width="70" height="8" rx="4" fill="#fff" fill-opacity=".45"/><rect x="150" y="243" width="46" height="7" rx="3.500" fill="#fff" fill-opacity=".25"/>
+      <rect x="246" y="228" width="58" height="22" rx="11" fill="url(#gold)"/><text x="275" y="244" font-size="13" font-weight="900" fill="#6b3f02" text-anchor="middle">BEST</text>
+      <rect x="94" y="272" width="222" height="48" rx="14" fill="#fff" fill-opacity=".10"/>
+      <circle cx="116" cy="296" r="15" fill="url(#gold)"/><text x="116" y="302" font-size="17" font-weight="900" fill="#7a4a05" text-anchor="middle">$</text>
+      <rect x="150" y="286" width="82" height="8" rx="4" fill="#fff" fill-opacity=".45"/><rect x="150" y="301" width="52" height="7" rx="3.500" fill="#fff" fill-opacity=".25"/>
+      <rect x="246" y="286" width="58" height="22" rx="11" fill="#fff" fill-opacity=".2"/><text x="275" y="302" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">VIP</text>
+      <rect x="94" y="330" width="222" height="48" rx="14" fill="#fff" fill-opacity=".10"/>
+      <rect x="102" y="341" width="26" height="26" rx="8" fill="#a78bfa"/><path d="M109 354l5 5 8-9" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      <rect x="150" y="344" width="64" height="8" rx="4" fill="#fff" fill-opacity=".45"/><rect x="150" y="359" width="40" height="7" rx="3.500" fill="#fff" fill-opacity=".25"/>
+      <rect x="246" y="344" width="58" height="22" rx="11" fill="#fff" fill-opacity=".2"/><text x="275" y="360" font-size="13" font-weight="800" fill="#fff" text-anchor="middle">-%</text>
+    </g>
+  </g>
+
+  <!-- right glass card: API -->
+  <g filter="url(#drop)">
+    <rect x="860" y="140" width="270" height="260" rx="28" fill="#06112e" fill-opacity=".55"/>
+    <rect x="860" y="140" width="270" height="260" rx="28" fill="url(#glass)"/>
+    <rect x="860.500" y="140.500" width="269" height="259" rx="27.500" fill="none" stroke="url(#rim)" stroke-width="1.500"/>
+  </g>
+  <g font-family="ui-monospace,Menlo,Consolas,monospace">
+    <circle cx="886" cy="168" r="5" fill="#ff6b6b"/><circle cx="904" cy="168" r="5" fill="#ffd166"/><circle cx="922" cy="168" r="5" fill="#4ade80"/>
+    <text x="884" y="208" font-size="15" font-weight="700" fill="#7cc4ff">POST <tspan fill="#fff">/api/v1/orders</tspan></text>
+    <text x="884" y="238" font-size="14" fill="#9fb4de">{</text>
+    <text x="900" y="260" font-size="14" fill="#ffe9a0">"game"<tspan fill="#9fb4de">: </tspan><tspan fill="#8ff0b4">"ml"</tspan></text>
+    <text x="900" y="282" font-size="14" fill="#ffe9a0">"pack"<tspan fill="#9fb4de">: </tspan><tspan fill="#8ff0b4">"86"</tspan></text>
+    <text x="900" y="304" font-size="14" fill="#ffe9a0">"ref"<tspan fill="#9fb4de">: </tspan><tspan fill="#8ff0b4">"inv-1042"</tspan></text>
+    <text x="884" y="326" font-size="14" fill="#9fb4de">}</text>
+    <rect x="884" y="342" width="108" height="34" rx="17" fill="#16a34a" fill-opacity=".9"/>
+    <circle cx="904" cy="359" r="8" fill="#fff"/><path d="M900 359l3 3 6-6" stroke="#16a34a" stroke-width="2.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="920" y="364" font-size="14" font-weight="800" fill="#fff">200 OK</text>
+  </g>
+
+  <!-- gold orbit (back half) -->
+  <ellipse cx="600" cy="268" rx="262" ry="64" fill="none" stroke="url(#goldL)" stroke-width="3" transform="rotate(-10 600 268)" opacity=".9"/>
+
+  <!-- diamond -->
+  <g filter="url(#drop)">
+    <polygon points="600,404 462,236 738,236" fill="url(#d4)"/>
+    <polygon points="600,404 462,236 540,236" fill="url(#d3)"/>
+    <polygon points="600,404 540,236 600,236" fill="url(#d2)"/>
+    <polygon points="600,404 600,236 660,236" fill="url(#d3)"/>
+    <polygon points="600,404 660,236 738,236" fill="url(#d4)"/>
+    <polygon points="462,236 520,160 560,236" fill="url(#d2)"/>
+    <polygon points="520,160 600,160 560,236" fill="url(#d1)"/>
+    <polygon points="600,160 680,160 640,236" fill="url(#d1)" opacity=".9"/>
+    <polygon points="680,160 738,236 640,236" fill="url(#d2)"/>
+    <polygon points="560,236 600,160 640,236" fill="#fff" fill-opacity=".55"/>
+    <polygon points="520,160 600,160 680,160 738,236 462,236" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <polygon points="470,236 522,166 546,236" fill="#fff" fill-opacity=".25"/>
+  <!-- PP badge on the gem -->
+  <g><circle cx="600" cy="300" r="30" fill="#fff" fill-opacity=".92"/><circle cx="600" cy="300" r="30" fill="none" stroke="url(#gold)" stroke-width="4"/>
+    <text x="600" y="311" font-family="Inter,Arial,sans-serif" font-size="29" font-weight="900" fill="#1d4ed8" text-anchor="middle">PP</text></g>
+
+  <!-- gold orbit (front half) -->
+  <path d="M338 313 A262 64 -10 0 0 862 223" fill="none" stroke="url(#goldL)" stroke-width="3.500" opacity=".95"/>
+
+  <!-- floating coins -->
+  <g>
+    <g transform="translate(396 196)"><circle r="23" fill="url(#gold)"/><circle r="17" fill="none" stroke="#fff6cc" stroke-opacity=".8" stroke-width="2"/><text y="8" font-family="Inter,Arial,sans-serif" font-size="22" font-weight="900" fill="#7a4a05" text-anchor="middle">$</text></g>
+    <g transform="translate(808 188)"><circle r="17" fill="url(#gold)"/><circle r="12" fill="none" stroke="#fff6cc" stroke-opacity=".8" stroke-width="1.800"/><text y="6" font-family="Inter,Arial,sans-serif" font-size="16" font-weight="900" fill="#7a4a05" text-anchor="middle">$</text></g>
+    <g transform="translate(786 388)"><circle r="21" fill="url(#gold)"/><circle r="15" fill="none" stroke="#fff6cc" stroke-opacity=".8" stroke-width="2"/><text y="7" font-family="Inter,Arial,sans-serif" font-size="20" font-weight="900" fill="#7a4a05" text-anchor="middle">$</text></g>
+    <g transform="translate(414 396)"><circle r="14" fill="url(#gold)"/><text y="5" font-family="Inter,Arial,sans-serif" font-size="14" font-weight="900" fill="#7a4a05" text-anchor="middle">$</text></g>
+    <!-- small gems -->
+    <polygon points="372,330 390,330 399,342 381,362 363,342" fill="url(#d2)" stroke="#fff" stroke-opacity=".6"/>
+    <polygon points="832,296 846,296 853,306 839,322 825,306" fill="url(#d1)" stroke="#fff" stroke-opacity=".6"/>
+  </g>
+  <!-- sparkles -->
+  <g fill="#fff">
+    <path d="M520 112 l5 14 14 5 -14 5 -5 14 -5 -14 -14 -5 14 -5z" opacity=".95"/>
+    <path d="M706 96 l4 11 11 4 -11 4 -4 11 -4 -11 -11 -4 11 -4z" opacity=".85"/>
+    <path d="M440 300 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" opacity=".8"/>
+    <path d="M770 262 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" opacity=".8"/>
+  </g>
+
+  <!-- bottom gold ribbon -->
+  <g>
+    <rect x="320" y="448" width="560" height="52" rx="26" fill="#fff" fill-opacity=".10"/>
+    <rect x="320.500" y="448.500" width="559" height="51" rx="25.500" fill="none" stroke="url(#gold)" stroke-width="1.800"/>
+    <text x="600" y="482" font-family="Inter,Arial,sans-serif" font-size="21" font-weight="800" fill="#ffe9a0" text-anchor="middle" letter-spacing="4">PORPOR TOPUP  ×  RESELLER</text>
+  </g>
+</svg>

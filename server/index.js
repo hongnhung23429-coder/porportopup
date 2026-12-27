@@ -3560,7 +3560,7 @@ function cleanWelcomePopup(w) {
     enabled: !!w.enabled,
     titleKm: txt(w.titleKm, 120), titleEn: txt(w.titleEn, 120),
     bodyKm: txt(w.bodyKm, 1200), bodyEn: txt(w.bodyEn, 1200),
-    imageUrl: cleanImageUrl(w.imageUrl),
+    imageUrl: /^\/v2-assets\/[\w.-]{1,80}\.(svg|png|jpe?g|webp)$/.test(String(w.imageUrl || "")) ? String(w.imageUrl) : cleanImageUrl(w.imageUrl),
     buttonKm: txt(w.buttonKm, 40), buttonEn: txt(w.buttonEn, 40),
     buttonUrl: url,
     frequency: ["session", "day", "always"].includes(w.frequency) ? w.frequency : "session",

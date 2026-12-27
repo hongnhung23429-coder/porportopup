@@ -27,8 +27,19 @@ const DEFAULT_SETTINGS = {
   announcementKm: "",
   announcementEn: "",
   /** Pop-up shown to visitors when they enter the storefront (Admin → Settings → Pop-up) */
-  welcomePopup: { enabled: false, titleKm: "", titleEn: "", bodyKm: "", bodyEn: "", imageUrl: "", buttonKm: "", buttonEn: "", buttonUrl: "", frequency: "session", rev: 0 },
-  supportEmail: "support@kairozen_support.com",
+  welcomePopup: {
+    enabled: true,
+    titleKm: "កម្មវិធី Reseller · តម្លៃលក់ដុំ",
+    titleEn: "Become a PORPOR TOPUP Reseller",
+    bodyKm: "មានហាង ឬលក់ top-up ហ្គេម? ចូលរួមជា **Reseller** ដើម្បីទទួលបាន៖\n• **តម្លៃលក់ដុំ** ថោកជាងតម្លៃធម្មតា\n• កុម្ម៉ង់បាន **24/7** លើវេបសាយ និងតាម **API** សម្រាប់ភ្ជាប់ហាង ឬ bot របស់អ្នក\n• ដឹកជូនស្វ័យប្រវត្តិ បង់ប្រាក់តាម **KHQR** ឬ Wallet\n• តាមដានរាល់ order ពីគណនីរបស់អ្នក\nចុចប៊ូតុងខាងក្រោម ដើម្បីដាក់ពាក្យតាម Telegram។",
+    bodyEn: "Run a shop or resell game top-ups? Join as a **Reseller** and get:\n• **Wholesale prices**, lower than the normal price\n• Order **24/7** on the website or through the **API** to connect your own shop or bot\n• Automatic delivery, pay by **KHQR** or Wallet\n• Follow every order from your account\nTap the button below to apply on Telegram.",
+    imageUrl: "/v2-assets/reseller-partner.svg",
+    buttonKm: "ដាក់ពាក្យធ្វើ Reseller",
+    buttonEn: "Apply as Reseller",
+    buttonUrl: "/reseller",
+    frequency: "session",
+    rev: 1,
+  },  supportEmail: "support@kairozen_support.com",
   maintenance: false,
   /** Site logo (uploaded via Admin → Settings) — "" = use the default "PP" mark */
   logoUrl: "",

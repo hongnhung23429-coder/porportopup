@@ -33,7 +33,7 @@ function apiKey(opts = {}) {
   if (opts.useKai) {
     try {
       const s = getSettings() || {};
-      const k = clean(s.kaiAbaKey || process.env.KAI_ABA_API_KEY || process.env.ABA_API_KEY);
+      const k = clean(process.env.KAI_ABA_API_KEY || process.env.ABA_API_KEY);
       if (k) return k;
     } catch {}
   }
@@ -48,7 +48,7 @@ function merchantId(opts = {}) {
   if (opts.useKai) {
     try {
       const s = getSettings() || {};
-      const m = clean(s.kaiAbaMerchant || process.env.KAI_ABA_MERCHANT_ID || process.env.ABA_MERCHANT_ID);
+      const m = clean(process.env.KAI_ABA_MERCHANT_ID || process.env.ABA_MERCHANT_ID);
       if (m) return m;
     } catch {}
   }

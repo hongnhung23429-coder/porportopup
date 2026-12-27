@@ -927,3 +927,17 @@ footer.foot .cols .f-follow{grid-column:auto}
 .kq-status{font-size:12px;padding:5px 10px;margin:4px auto 2px}
 .kq-ref{font-size:11px;color:#94a3b8;margin:2px 0 0}
 .kq-pw{margin:0 16px 10px 0}
+
+/* ---- Popular games row (admin-controlled) ---- */
+#popular{margin-top:6px;margin-bottom:12px}
+#popular h2 .ico{background:linear-gradient(135deg,#fbbf24,#f59e0b)!important;box-shadow:0 3px 0 #b45309!important}
+#popular h2::after{content:"HOT";font:800 10px/1 system-ui,sans-serif;letter-spacing:.8px;color:#7c2d12;background:linear-gradient(135deg,#fde68a,#fbbf24);padding:4px 8px;border-radius:999px;margin-left:2px}
+#popularGrid{padding:14px;border-radius:22px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.05));border:1px solid rgba(255,255,255,.28);box-shadow:0 10px 30px rgba(6,15,69,.25),inset 0 1px 0 rgba(255,255,255,.35);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#popularGrid .game{border-color:#fde68a;box-shadow:0 6px 16px rgba(6,15,69,.22)}
+#popularGrid .game:hover{transform:translateY(-4px);box-shadow:0 10px 22px rgba(6,15,69,.3)}
+#popularGrid .game .buy{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#451a03;box-shadow:0 2px 0 #b45309}
+.pop-rank{position:absolute;top:6px;left:6px;z-index:2;width:24px;height:24px;border-radius:8px;display:grid;place-items:center;font:800 12px/1 system-ui,sans-serif;color:#fff;background:rgba(15,23,42,.72);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#popularGrid .game:nth-child(1) .pop-rank{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#451a03}
+#popularGrid .game:nth-child(2) .pop-rank{background:linear-gradient(135deg,#e5e7eb,#94a3b8);color:#1e293b}
+#popularGrid .game:nth-child(3) .pop-rank{background:linear-gradient(135deg,#fdba74,#c2763a);color:#431407}
+@media(max-width:560px){#popularGrid{padding:10px;border-radius:18px}}

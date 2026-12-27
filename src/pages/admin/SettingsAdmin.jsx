@@ -76,9 +76,10 @@ export default function SettingsAdmin() {
       .then((d) => setCatGames((d && d.games) || []))
       .catch(() => {});
   }, []);
-  const pg = form.popularGames || { enabled: true, slugs: [], max: 6, autoFeatured: true };
+  const pg = (form && form.popularGames) || { enabled: true, slugs: [], max: 6, autoFeatured: true };
   function setPg(patch) {
     setForm((f) => ({ ...f, popularGames: { ...(f.popularGames || { enabled: true, slugs: [], max: 6, autoFeatured: true }), ...patch } }));
+    setDirty(true);
   }
   function movePg(i, d) {
     const a = [...(pg.slugs || [])];

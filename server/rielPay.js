@@ -52,8 +52,9 @@ function settingsBag() {
  * - auto: env only (do not mix TikTok merchant key)
  */
 export function apiKey(source = "auto") {
-  // Single payment key: Render env RIELPAY_API_KEY only (Admin Settings key is ignored).
+  // Payment keys from Admin disabled — Render RIELPAY_API_KEY only
   void source;
+  void settingsBag;
   return clean(process.env.RIELPAY_API_KEY || "");
 }
 

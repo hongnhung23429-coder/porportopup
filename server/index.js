@@ -3579,7 +3579,7 @@ function cleanWelcomePopup(w) {
   let url = String(w.buttonUrl || "").trim().slice(0, 300);
   if (!/^(https:\/\/[^\s"'<>]+|\/[A-Za-z0-9_\-\/.?=&#%]*)$/.test(url)) url = "";
   return {
-    enabled: !!w.enabled,
+    enabled: false, // welcome popup removed
     titleKm: txt(w.titleKm, 120), titleEn: txt(w.titleEn, 120),
     bodyKm: txt(w.bodyKm, 1200), bodyEn: txt(w.bodyEn, 1200),
     imageUrl: /^\/v2-assets\/[\w.-]{1,80}\.(svg|png|jpe?g|webp)$/.test(String(w.imageUrl || "")) ? String(w.imageUrl) : cleanImageUrl(w.imageUrl),

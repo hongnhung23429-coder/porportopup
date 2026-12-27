@@ -60,10 +60,21 @@
 .rs-q{display:flex;gap:5px}
 .rs-off{position:absolute;top:-8px;right:12px;font-size:11px;font-weight:800;padding:2px 8px;border-radius:99px;background:#16a34a;color:#fff}
 
-/* game picker: wrap instead of a horizontal strip (swipe sideways was unreliable inside the admin layout) */
+/* game picker: keep a native horizontal strip on phones and allow both touch directions */
 .rs,.rs .ad-card,.rs-pr{min-width:0;max-width:100%}
-.rs-games{flex-wrap:wrap;overflow-x:hidden;overflow-y:auto;max-height:150px;touch-action:pan-y;overscroll-behavior:contain;padding:2px 2px 8px}
-.rs-game{max-width:100%}
+.rs-games{
+  flex-wrap:nowrap;
+  overflow-x:auto;
+  overflow-y:hidden;
+  max-height:none;
+  touch-action:pan-x pan-y;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+  padding:2px 2px 8px;
+}
+.rs-games::-webkit-scrollbar{display:none}
+.rs-game{max-width:260px}
 .rs-game span{overflow:hidden;text-overflow:ellipsis}
 
 /* ---- price tab: polish ---- */

@@ -51,6 +51,8 @@ import * as robloxLookup from "./robloxLookup.js";
 import * as robloxPayout from "./robloxPayout.js";
 import * as tiktokLookup from "./tiktokLookup.js";
 import * as catalog from "./catalog.js";
+import * as tgUsers from "./tgUsers.js";
+import * as resellerApi from "./resellerApi.js";
 import { isGiftCodeProduct, localCatalog, DEFAULT_LOCAL_PRODUCTS, cleanBanners, isHiddenLocal } from "./localProducts.js";
 import {
   clientIp,
@@ -1635,6 +1637,7 @@ app.get("/api/auth/telegram/start", limit("tglogin", { limit: 30, windowMs: 60_0
 });
 
 function setTgCookie(res, user, req) {
+  try { tgUsers.record(user); } catch (_) {}
   const token = tg.signTgSession(user);
   // drop any old host-only cookie so it can't shadow the shared one
   res.clearCookie("porpor_tg", { path: "/" });
@@ -3140,6 +3143,107 @@ app.get("/api/admin/pay-rotate", adminAuth, (_req, res) => {
     envReady: rielPay.isReady("env"),
     settingsReady: rielPay.isReady("settings"),
     note: "Slot 0-3 = Render RIELPAY_API_KEY · Slot 4 = Admin Settings rielpayApiKey",
+  });
+});
+
+app.get("/api/admin/resellers", adminAuth, async (_req, res) => {
+  try {
+    const settings = getSettings();
+    const orders = listOrders();
+    let wallets = [];
+    try { wallets = wallet.listAll(); } catch (_) {}
+    const users = tgUsers.listKnown(orders, wallets);
+    let games = [];
+    try { games = await catalog.storefront(); } catch (_) {}
+    res.json({
+      users,
+      resellers: Array.isArray(settings.resellers) ? settings.resellers : [],
+      resellerPrices: settings.resellerPrices && typeof settings.resellerPrices === "object" ? settings.resellerPrices : {},
+      games: Array.isArray(games) ? games : [],
+    });
+  } catch (e) {
+    res.status(500).json({ error: e.message || "resellers_load_failed" });
+  }
+});
+
+app.get("/api/admin/reseller-api", adminAuth, (_req, res) => {
+  res.json({ keys: resellerApi.listKeys() });
+});
+
+app.post("/api/admin/reseller-api/:tgId/:action", adminAuth, (req, res) => {
+  const tgId = String(req.params.tgId || "").trim();
+  if (!/^\d{1,20}$/.test(tgId)) return res.status(400).json({ error: "invalid_tg_id" });
+  try {
+    if (req.params.action === "disable") {
+      resellerApi.setDisabled(tgId, req.body?.disabled !== false);
+    } else if (req.params.action === "revoke") {
+      resellerApi.revokeKey(tgId);
+    } else {
+      return res.status(404).json({ error: "unknown_action" });
+    }
+    res.json({ ok: true, keys: resellerApi.listKeys() });
+  } catch (e) {
+    res.status(500).json({ error: e.message || "api_key_update_failed" });
+  }
+});
+
+app.get("/api/admin/reseller-orders", adminAuth, (req, res) => {
+  const q = String(req.query.q || "").trim().toLowerCase();
+  const status = String(req.query.status || "").trim();
+  const source = String(req.query.source || "").trim();
+  const who = String(req.query.reseller || "").trim();
+  let rows = listOrders()
+    .filter((o) => o.tgUserId || o.resellerId)
+    .map((o) => ({
+      id: o.id,
+      game: o.gameName || o.game || "",
+      pack: o.packName || o.pack || "",
+      qty: Number(o.qty) || 1,
+      total: Number(o.total) || 0,
+      status: o.status || "pending",
+      source: o.source || "web",
+      resellerId: String(o.resellerId || o.tgUserId || ""),
+      reseller: o.resellerUsername || o.tgUsername || "",
+      target: o.target || o.playerId || "",
+      nickname: o.nickname || "",
+      ref: o.apiRef || o.ref || "",
+      createdAt: Number(o.createdAt) || 0,
+      paidAt: Number(o.paidAt) || 0,
+      note: o.note || "",
+    }));
+
+  if (q) rows = rows.filter((o) => [o.id, o.game, o.pack, o.target, o.reseller].some((v) => String(v).toLowerCase().includes(q)));
+  if (status) rows = rows.filter((o) => o.status === status);
+  if (source) rows = rows.filter((o) => o.source === source);
+  if (who) rows = rows.filter((o) => o.resellerId === who);
+
+  rows.sort((a, b) => b.createdAt - a.createdAt);
+  const resellerMap = new Map();
+  for (const o of rows) {
+    if (!o.resellerId) continue;
+    const cur = resellerMap.get(o.resellerId) || { id: o.resellerId, username: o.reseller, orders: 0, spent: 0, apiOrders: 0, last: 0 };
+    cur.orders++;
+    cur.spent += o.total;
+    if (o.source === "api") cur.apiOrders++;
+    cur.last = Math.max(cur.last, o.createdAt);
+    resellerMap.set(o.resellerId, cur);
+  }
+  const now = Date.now();
+  const start = new Date();
+  start.setHours(0, 0, 0, 0);
+  const today = start.getTime();
+  res.json({
+    orders: rows.slice(0, 300),
+    total: rows.length,
+    resellers: [...resellerMap.values()].sort((a, b) => b.last - a.last),
+    totals: {
+      orders: rows.length,
+      today: rows.filter((o) => o.createdAt >= today).length,
+      spent: rows.reduce((n, o) => n + o.total, 0),
+      api: rows.filter((o) => o.source === "api").length,
+      pending: rows.filter((o) => o.status === "pending").length,
+      failed: rows.filter((o) => o.status === "failed").length,
+    },
   });
 });
 

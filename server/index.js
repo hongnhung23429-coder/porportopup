@@ -862,7 +862,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     name: "POR POR TOPUP",
-    payment: daloPay.isReady() || rielPay.isReady(),
+    payment: daloPay.isReady(), // Dalo only
     topup: khmerTopup.isTopupReady(),
   });
 });
@@ -1779,7 +1779,7 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
     if (!(amount >= 1) || amount > 500) {
       return res.status(400).json({ error: "bad_amount", detail: "Min $1 · Max $500" });
     }
-    if (!daloPay.isReady() && !rielPay.isReady("env")) {
+    if (!daloPay.isReady()) {
       return res.status(503).json({ error: "not_configured" });
     }
     const id = `PORPORW${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
@@ -1974,10 +1974,10 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (settings.maintenance) {
     return res.status(503).json({ error: "maintenance" });
   }
-  if (!daloPay.isReady() && !rielPay.isReady("env") && !rielPay.isReady("settings") && !khmerSystemPay.isPaymentReady()) {
+  if (!daloPay.isReady()) {
     return res.status(503).json({
       error: "not_configured",
-      detail: "payment_key_missing", // DALO / RielPay / ABA Khmer System
+      detail: "DALO_API_KEY missing — Admin Settings → ABA PayWay (Dalo)",
     });
   }
   if (!body.gameId || !body.packId) {

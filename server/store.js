@@ -26,6 +26,8 @@ const DEFAULT_SETTINGS = {
   tgChannelId: "-1004493908885",
   announcementKm: "",
   announcementEn: "",
+  /** Pop-up shown to visitors when they enter the storefront (Admin → Settings → Pop-up) */
+  welcomePopup: { enabled: false, titleKm: "", titleEn: "", bodyKm: "", bodyEn: "", imageUrl: "", buttonKm: "", buttonEn: "", buttonUrl: "", frequency: "session", rev: 0 },
   supportEmail: "support@kairozen_support.com",
   maintenance: false,
   /** Site logo (uploaded via Admin → Settings) — "" = use the default "PP" mark */

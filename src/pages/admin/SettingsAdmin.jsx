@@ -69,6 +69,10 @@ export default function SettingsAdmin() {
     setForm((f) => ({ ...f, [key]: value }));
     setDirty(true);
   }
+  function setWp(key, value) {
+    setForm((f) => ({ ...f, welcomePopup: { ...(f.welcomePopup || {}), [key]: value } }));
+    setDirty(true);
+  }
 
   function setCoupon(i, p) {
     set("coupons", form.coupons.map((c, j) => (j === i ? { ...c, ...p } : c)));
@@ -93,6 +97,7 @@ export default function SettingsAdmin() {
           logoUrl: form.logoUrl || "",
           bannerUrls: (form.bannerUrls || []).filter(Boolean).slice(0, 5),
           specialItems: Array.isArray(form.specialItems) ? form.specialItems : [],
+          welcomePopup: form.welcomePopup || {},
           tgBotUsername: String(form.tgBotUsername || "").trim().replace(/^@/, ""),
           tgChannelId: String(form.tgChannelId || "").trim(),
         };
@@ -436,6 +441,60 @@ export default function SettingsAdmin() {
             />
           </Field>
         </div>
+      </section>
+      </div>
+
+      <div hidden={tab !== "general"}>
+      <section className="ad-card">
+        <h2>Pop-up ពេលចូលវេបសាយ</h2>
+        <p className="ad-hint">បង្ហាញម្តងពេលអតិថិជនចូលហាង (ទំព័រដើម, Help, Reseller, Orders, Wallet)។ កែអត្ថបទ នោះអ្នកដែលបានបិទរួចនឹងឃើញថ្មីម្តងទៀត។</p>
+        <label className="ad-check" style={{ display: "flex", alignItems: "center", gap: 10, margin: "6px 0 14px", fontWeight: 700 }}>
+          <input type="checkbox" checked={!!(form.welcomePopup || {}).enabled} onChange={(e) => setWp("enabled", e.target.checked)} />
+          បើក Pop-up
+        </label>
+        <WideImageSlot
+          src={(form.welcomePopup || {}).imageUrl}
+          ratio="16 / 9"
+          width={320}
+          maxWidth={1280}
+          label="ដាក់រូប (16:9 · មិនបាច់ក៏បាន)"
+          onUrl={(url) => setWp("imageUrl", url)}
+          onClear={() => setWp("imageUrl", "")}
+        />
+        <div className="ad-row2" style={{ marginTop: 14 }}>
+          <Field label="ចំណងជើង (ខ្មែរ)">
+            <input value={(form.welcomePopup || {}).titleKm || ""} maxLength={120} onChange={(e) => setWp("titleKm", e.target.value)} />
+          </Field>
+          <Field label="Title (English)">
+            <input value={(form.welcomePopup || {}).titleEn || ""} maxLength={120} onChange={(e) => setWp("titleEn", e.target.value)} />
+          </Field>
+        </div>
+        <div className="ad-row2">
+          <Field label="អត្ថបទ (ខ្មែរ)" hint="ប្រើ **អក្សរក្រាស់** បាន">
+            <textarea rows={4} value={(form.welcomePopup || {}).bodyKm || ""} maxLength={1200} onChange={(e) => setWp("bodyKm", e.target.value)} />
+          </Field>
+          <Field label="Message (English)">
+            <textarea rows={4} value={(form.welcomePopup || {}).bodyEn || ""} maxLength={1200} onChange={(e) => setWp("bodyEn", e.target.value)} />
+          </Field>
+        </div>
+        <div className="ad-row2">
+          <Field label="ប៊ូតុង (ខ្មែរ)">
+            <input value={(form.welcomePopup || {}).buttonKm || ""} maxLength={40} placeholder="ឧ. ទិញឥឡូវ" onChange={(e) => setWp("buttonKm", e.target.value)} />
+          </Field>
+          <Field label="Button (English)">
+            <input value={(form.welcomePopup || {}).buttonEn || ""} maxLength={40} placeholder="e.g. Shop now" onChange={(e) => setWp("buttonEn", e.target.value)} />
+          </Field>
+        </div>
+        <Field label="Link ប៊ូតុង" hint="https://… ឬ /reseller (ទុកទទេ = គ្មាន link, មានតែប៊ូតុងបិទ)">
+          <input value={(form.welcomePopup || {}).buttonUrl || ""} maxLength={300} placeholder="https://t.me/… ឬ /reseller" onChange={(e) => setWp("buttonUrl", e.target.value)} />
+        </Field>
+        <Field label="បង្ហាញញឹកញាប់ប៉ុណ្ណា">
+          <select value={(form.welcomePopup || {}).frequency || "session"} onChange={(e) => setWp("frequency", e.target.value)}>
+            <option value="session">ម្តងក្នុងមួយ session (ណែនាំ)</option>
+            <option value="day">ម្តងក្នុងមួយថ្ងៃ</option>
+            <option value="always">រាល់ពេលបើកទំព័រ</option>
+          </select>
+        </Field>
       </section>
       </div>
 

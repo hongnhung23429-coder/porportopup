@@ -894,6 +894,7 @@ app.get("/api/settings", (_req, res) => {
     messenger: s.messenger || "",
     announcementKm: s.announcementKm,
     announcementEn: s.announcementEn,
+    welcomePopup: cleanWelcomePopup(s.welcomePopup),
     maintenance: s.maintenance,
     logoUrl: s.logoUrl || "",
     bannerUrls: Array.isArray(s.bannerUrls) ? s.bannerUrls : [],
@@ -3549,6 +3550,24 @@ app.delete("/api/admin/orders/:id", adminAuth, (req, res) => {
 });
 
 /** Only allow our own uploads or https image URLs (blocks javascript:/data: URLs). */
+/** Public + saved shape of the entrance pop-up. Text only (no HTML); the link must be https, a site path, or t.me. */
+function cleanWelcomePopup(w) {
+  w = w && typeof w === "object" ? w : {};
+  const txt = (v, n) => String(v || "").replace(/\r/g, "").trim().slice(0, n);
+  let url = String(w.buttonUrl || "").trim().slice(0, 300);
+  if (!/^(https:\/\/[^\s"'<>]+|\/[A-Za-z0-9_\-\/.?=&#%]*)$/.test(url)) url = "";
+  return {
+    enabled: !!w.enabled,
+    titleKm: txt(w.titleKm, 120), titleEn: txt(w.titleEn, 120),
+    bodyKm: txt(w.bodyKm, 1200), bodyEn: txt(w.bodyEn, 1200),
+    imageUrl: cleanImageUrl(w.imageUrl),
+    buttonKm: txt(w.buttonKm, 40), buttonEn: txt(w.buttonEn, 40),
+    buttonUrl: url,
+    frequency: ["session", "day", "always"].includes(w.frequency) ? w.frequency : "session",
+    rev: Number(w.rev) || 0,
+  };
+}
+
 function cleanImageUrl(v) {
   const s = String(v || "").trim();
   if (/^\/uploads\/[\w.-]{1,100}$/.test(s)) return s;
@@ -3643,7 +3662,7 @@ app.get("/api/admin/pay-rotate", adminAuth, (_req, res) => {
 app.put("/api/admin/settings", adminAuth, (req, res) => {
   const body = req.body || {};
   const allowed = [
-    "siteName", "taglineKm", "taglineEn", "telegram", "messenger", "announcementKm", "announcementEn", "kaiBotToken", "kaiOrderBotToken", "kaiBotUsername", "kaiChatId", "kaiChannelId", "kaiRouteGames", "kaiAbaKey", "kaiAbaMerchant",
+    "siteName", "taglineKm", "taglineEn", "telegram", "messenger", "announcementKm", "announcementEn", "welcomePopup", "kaiBotToken", "kaiOrderBotToken", "kaiBotUsername", "kaiChatId", "kaiChannelId", "kaiRouteGames", "kaiAbaKey", "kaiAbaMerchant",
     "supportEmail", "maintenance", "coupons", "autoTopup", "topupProvider", "logoUrl", "bannerUrls", "localProducts",
     "deliveryHours", "tickerSoldBase", "tickerSoldLabel", "resellers", "resellerPrices",
     "tgBotToken", "tgBotUsername", "tgChannelId",
@@ -3659,6 +3678,14 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
   if (patch.topupProvider !== undefined) {
     const v = String(patch.topupProvider || "khmer").toLowerCase();
     patch.topupProvider = ["khmer", "fox", "both"].includes(v) ? v : "khmer";
+  }
+  if (patch.welcomePopup !== undefined) {
+    const prev = cleanWelcomePopup(getSettings().welcomePopup);
+    const next = cleanWelcomePopup(patch.welcomePopup);
+    // rev changes whenever the content changes, so visitors who closed the old pop-up see the new one
+    const sig = (w) => JSON.stringify([w.titleKm, w.titleEn, w.bodyKm, w.bodyEn, w.imageUrl, w.buttonKm, w.buttonEn, w.buttonUrl]);
+    next.rev = sig(prev) === sig(next) ? prev.rev : Date.now();
+    patch.welcomePopup = next;
   }
   if (patch.logoUrl !== undefined) patch.logoUrl = cleanImageUrl(patch.logoUrl);
   if (patch.logoUrl !== undefined) branding.clearBrandingCache();

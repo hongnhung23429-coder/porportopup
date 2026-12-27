@@ -137,7 +137,7 @@ export async function createQr(amount, billNumber, username, opts = {}) {
     };
   }
 
-  const QR_EXPIRE_SEC = Math.max(3600, Number(process.env.QR_EXPIRE_SEC || 3600) || 3600); // min 1 hour
+  const QR_EXPIRE_SEC = Math.max(300, Number(process.env.QR_EXPIRE_SEC || 300) || 300); // min 1 hour
   const payload = {
     api_key: apiKey(keyOpts),
     merchant_id: merchantId(keyOpts),

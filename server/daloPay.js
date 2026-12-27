@@ -126,7 +126,7 @@ export async function createPayment(amount, orderId, description = "", opts = {}
           "User-Agent": "PorporTopup-Dalo/1.0",
         },
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(Number(process.env.DALO_TIMEOUT || 12) * 1000),
       });
       const text = await r.text();
       let data;

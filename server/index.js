@@ -2286,7 +2286,11 @@ async function checkoutCreateHandler(req, res, next) {
   const gwErrors = [];
   for (const gw of gateways) {
     try {
-      qr = await gw.run(gw.src);
+      // hard cap per gateway so a slow/hung provider cannot keep the customer waiting for the next one
+      qr = await Promise.race([
+        gw.run(gw.src),
+        new Promise((resolve) => setTimeout(() => resolve({ success: false, error: "gateway_timeout" }), 15000)),
+      ]);
     } catch (e) {
       qr = { success: false, error: String((e && e.message) || e || "gateway_exception").slice(0, 160) };
     }

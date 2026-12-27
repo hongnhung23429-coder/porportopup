@@ -137,7 +137,7 @@ export async function createPayment(amount, orderId, description = "", opts = {}
         method: "POST",
         headers,
         body: JSON.stringify(body),
-        signal: AbortSignal.timeout(Number(process.env.RIELPAY_TIMEOUT || 18) * 1000),
+        signal: AbortSignal.timeout(Number(process.env.RIELPAY_TIMEOUT || 12) * 1000),
       });
       const text = await r.text();
       let data;

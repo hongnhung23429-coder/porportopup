@@ -2314,13 +2314,30 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (qr && !qr.success && gwErrors.length > 1) qr.error = gwErrors.join(" | ").slice(0, 300);
 
   if (!qr || !qr.success) {
-    const err = (qr && qr.error) || "no_payment_gateway";
+    let err = (qr && qr.error) || "no_payment_gateway";
+    const rawCode = String((qr && (qr.code || (qr.raw && qr.raw.error))) || "").toLowerCase();
+    // Map provider codes → clearer admin/customer detail
+    const map = {
+      unauthorized: "Invalid API key (Dalo/RielPay) — re-check Admin Settings or Render env",
+      store_not_linked: "Dalo store has no ABA Payment Link — connect it on dalodesk.com",
+      store_not_active: "Dalo store inactive",
+      plan_limit_reached: "Dalo monthly plan limit reached — upgrade on dalodesk.com",
+      provider_unavailable: "Payment provider temporarily down — retry in a minute",
+      provider_busy: "Payment provider busy — retry shortly",
+      provider_error: "Provider could not create QR — retry or check ABA link",
+      missing_dalo_key: "DALO_API_KEY missing",
+      missing_env_key: "RIELPAY_API_KEY missing on Render",
+      missing_settings_key: "RielPay key missing in Admin Settings",
+      gateway_timeout: "Payment gateway timed out (15s)",
+    };
+    if (map[rawCode]) err = map[rawCode];
+    else if (map[String(err).toLowerCase()]) err = map[String(err).toLowerCase()];
     console.error("[checkout] QR failed:", usedGateway || "none", err, JSON.stringify((qr && qr.raw) || {}));
     updateOrder(order.id, { status: "failed", note: `QR error (${usedGateway || "none"}): ${err}` });
     return res.status(502).json({
       error: "qr_failed",
       detail: err,
-      code: (qr && qr.code) || "",
+      code: (qr && qr.code) || rawCode || "",
       gateway: usedGateway || "",
     });
   }

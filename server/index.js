@@ -1884,6 +1884,17 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
         console.warn("[wallet/topup] riel fail", lastErr);
       }
     }
+    if ((!qr || !qr.success) && rielPay.isReady("settings")) {
+      const r = await tryRiel("settings");
+      if (r.success) {
+        qr = r;
+        usedGateway = "rielpay";
+        chosenKeySource = "settings";
+      } else {
+        lastErr = r.error || lastErr;
+        console.warn("[wallet/topup] riel(settings) fail", lastErr);
+      }
+    }
 
     if (!qr || !qr.success) {
       updateOrder(id, { status: "failed", note: lastErr || "qr_failed" });
@@ -2262,20 +2273,31 @@ async function checkoutCreateHandler(req, res, next) {
     return rielPay.createPayment(order.total, order.id, payDesc, { keySource: source });
   }
 
-  // Prefer Dalo (ABA PayWay) when configured, else RielPay env key
-  if (daloPay.isReady()) {
-    const src = daloPay.isReady("settings") ? "settings" : "env";
-    qr = await daloPay.createPayment(order.total, order.id, payDesc, { keySource: src });
-    usedGateway = "dalo";
-    chosenKeySource = src;
-  } else if (rielPay.isReady("env")) {
-    qr = await tryCreate("env");
-    usedGateway = "rielpay";
-    chosenKeySource = "env";
-  } else {
+  // Try every configured gateway in order until one returns a QR: Dalo (ABA PayWay) first, then RielPay (env key,
+  // then the admin-settings key). One gateway being down / rejecting the key no longer blocks checkout.
+  const gateways = [];
+  if (daloPay.isReady()) gateways.push({ name: "dalo", src: daloPay.isReady("settings") ? "settings" : "env", run: (src) => daloPay.createPayment(order.total, order.id, payDesc, { keySource: src }) });
+  if (rielPay.isReady("env")) gateways.push({ name: "rielpay", src: "env", run: (src) => tryCreate(src) });
+  if (rielPay.isReady("settings")) gateways.push({ name: "rielpay", src: "settings", run: (src) => tryCreate(src) });
+  if (!gateways.length) {
     updateOrder(order.id, { status: "failed", note: "QR error: no payment key (Dalo/RielPay)" });
     return res.status(502).json({ error: "qr_failed", detail: "DALO_API_KEY or RIELPAY_API_KEY missing", gateway: "" });
   }
+  const gwErrors = [];
+  for (const gw of gateways) {
+    try {
+      qr = await gw.run(gw.src);
+    } catch (e) {
+      qr = { success: false, error: String((e && e.message) || e || "gateway_exception").slice(0, 160) };
+    }
+    usedGateway = gw.name;
+    chosenKeySource = gw.src;
+    if (qr && qr.success) break;
+    gwErrors.push(`${gw.name}/${gw.src}: ${(qr && qr.error) || "failed"}`);
+    console.error("[checkout] gateway failed, trying next:", gw.name, gw.src, (qr && qr.error) || "", JSON.stringify((qr && qr.raw) || {}));
+  }
+  if (qr && qr.success && gwErrors.length) console.warn("[checkout] paid-route fallback used:", usedGateway, "after", gwErrors.join(" | "));
+  if (qr && !qr.success && gwErrors.length > 1) qr.error = gwErrors.join(" | ").slice(0, 300);
 
   if (!qr || !qr.success) {
     const err = (qr && qr.error) || "no_payment_gateway";

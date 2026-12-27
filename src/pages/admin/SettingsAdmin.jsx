@@ -111,18 +111,13 @@ export default function SettingsAdmin() {
       if (!String(form.robuxTotpSecret || "").trim() || form.robuxTotpSecret === "••••••••") {
         delete payload.robuxTotpSecret;
       }
-      if (!String(form.rielpayApiKey || "").trim() || form.rielpayApiKey === "••••••••") {
-        delete payload.rielpayApiKey;
-      }
-      if (!String(form.rielpayWebhookSecret || "").trim() || form.rielpayWebhookSecret === "••••••••") {
-        delete payload.rielpayWebhookSecret;
-      }
-      if (!String(form.daloApiKey || "").trim() || form.daloApiKey === "••••••••") {
-        delete payload.daloApiKey;
-      }
-      if (!String(form.daloWebhookSecret || "").trim() || form.daloWebhookSecret === "••••••••") {
-        delete payload.daloWebhookSecret;
-      }
+      // Payment keys: Render env only — never save from Admin
+      delete payload.rielpayApiKey;
+      delete payload.rielpayWebhookSecret;
+      delete payload.daloApiKey;
+      delete payload.daloWebhookSecret;
+      delete payload.kaiAbaKey;
+      delete payload.kaiAbaMerchant;
       payload.robuxAutoEnabled = !!form.robuxAutoEnabled;
       if (form.robuxGroupId !== undefined) payload.robuxGroupId = form.robuxGroupId;
       const saved = await api("/api/admin/settings", {
@@ -423,23 +418,9 @@ export default function SettingsAdmin() {
         <h3 style={{ marginTop: 16, fontSize: 14 }}>Kai- (TikTok route — optional)</h3>
         <p className="ad-hint">សម្រាប់ notify Order Bot / Channel — មិនទាក់ទង QR បង់ប្រាក់។</p>
         <div className="ad-grid-2">
-          <Field label="Kai ABA Profile Key">
-            <input
-              type="password"
-              value={form.kaiAbaKey || ""}
-              onChange={(e) => set("kaiAbaKey", e.target.value)}
-              placeholder={form.kaiAbaKey ? "••••••••" : "PK_…"}
-              autoComplete="new-password"
-            />
-          </Field>
-          <Field label="Kai ABA Merchant ID">
-            <input
-              value={form.kaiAbaMerchant || ""}
-              onChange={(e) => set("kaiAbaMerchant", e.target.value)}
-              placeholder="ឧ. r72mCt"
-              autoComplete="off"
-            />
-          </Field>
+          <p className="ad-hint" style={{ marginTop: 8 }}>
+            Kai ABA keys: ដាក់នៅ Render env <code>ABA_API_KEY</code> / <code>ABA_MERCHANT_ID</code> (មិនបំពេញក្នុង Admin)។
+          </p>
         </div>
       </section>
       </div>
@@ -565,54 +546,18 @@ export default function SettingsAdmin() {
 
       <div hidden={tab !== "pay"}>
       <section className="ad-card" id="set-pay">
-        <h2>ការទូទាត់ — TikTok Khmer តែប៉ុណ្ណោះ</h2>
+        <h2>ការទូទាត់ (Payment)</h2>
         <p className="ad-hint">
-          <b>ABA PayWay API Key ក្នុង Admin នេះ = TikTok Khmer តែមួយ។</b>
-          <br />Robux / Fox / Free Fire / service ផ្សេង <b>មិន</b> ប្រើ key នេះ។
-          <br />Service ផ្សេង: ដាក់ <code>RIELPAY_API_KEY</code> (ឬ ABA Khmer System) លើ <b>Render Environment</b>។
-          <br />ទុកទទេពេល Save = រក្សា key ចាស់។
+          <b>មិនបំពេញ API key ក្នុង Admin ទៀតទេ។</b>
+          <br />ដាក់ key តែនៅ <b>Render → Environment</b> ប៉ុណ្ណោះ៖
+          <br />• <code>DALO_API_KEY</code> — ABA PayWay (Dalo / dalodesk.com) · <b>ត្រូវមាន</b>
+          <br />• <code>DALO_WEBHOOK_SECRET</code> — optional
+          <br />Webhook: <code>/api/webhook/dalo</code>
         </p>
-        <Field label="ABA PayWay API Key (RielPay / TikTok)">
-          <input
-            type="password"
-            value={form.rielpayApiKey === "••••••••" ? "" : (form.rielpayApiKey || "")}
-            onChange={(e) => set("rielpayApiKey", e.target.value)}
-            placeholder={form.rielpayApiKey ? "••••••••" : "sk_..."}
-            autoComplete="new-password"
-          />
-        </Field>
         <button type="button" className="ad-btn ghost" disabled={testing} onClick={testPayment}>
-          {testing ? "…" : "Test key (TikTok Khmer)"}
+          {testing ? "…" : "Test Dalo (Render env)"}
         </button>
         {testOut ? <pre className="ad-pre">{testOut}</pre> : null}
-      </section>
-
-      <section className="ad-card" id="set-dalo">
-        <h2>ABA PayWay (Dalo)</h2>
-        <p className="ad-hint">
-          <b>Dalo / dalodesk.com</b> — KHQR ទៅ ABA account ផ្ទាល់។
-          <br />បើមាន key នេះ ប្រព័ន្ធប្រើ <b>Dalo មុន</b> RielPay សម្រាប់ checkout។
-          <br />Webhook: <code>/api/webhook/dalo</code> · header <code>X-KHQR-Signature</code>
-          <br />ទុកទទេពេល Save = រក្សា key ចាស់។
-        </p>
-        <Field label="Dalo API Key (ABA PayWay)">
-          <input
-            type="password"
-            value={form.daloApiKey === "••••••••" ? "" : (form.daloApiKey || "")}
-            onChange={(e) => set("daloApiKey", e.target.value)}
-            placeholder={form.daloApiKey ? "••••••••" : "dk_live_... ឬ dk_test_..."}
-            autoComplete="new-password"
-          />
-        </Field>
-        <Field label="Dalo Webhook Secret (optional)">
-          <input
-            type="password"
-            value={form.daloWebhookSecret === "••••••••" ? "" : (form.daloWebhookSecret || "")}
-            onChange={(e) => set("daloWebhookSecret", e.target.value)}
-            placeholder={form.daloWebhookSecret ? "••••••••" : "whsec_..."}
-            autoComplete="new-password"
-          />
-        </Field>
       </section>
       </div>
 

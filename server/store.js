@@ -599,6 +599,7 @@ export function createFullBackupArchive() {
   try {
     const backup = exportFullBackup({ includeUploads: false });
     for (const name of fs.readdirSync(DATA_DIR)) {
+      if (name === "secrets.json" || name === "secrets.json.tmp") continue; // never pack vault into backup
       if (name === "db.json" || name === "db.json.tmp") continue;
       const source = path.join(DATA_DIR, name);
       const target = path.join(stageDir, name);

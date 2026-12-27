@@ -1,3 +1,6 @@
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+
 /**
  * Resolve TikTok video/profile link → username + display + avatar.
  * URL parse + redirect + oEmbed + HTML (SIGI / meta).
@@ -5,6 +8,8 @@
 
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
+const TIKTOK_HOSTS = new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vm.tiktok.com", "vt.tiktok.com"]);
+const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 
 function cleanUrl(raw) {
   let u = String(raw || "").trim();
@@ -13,6 +18,96 @@ function cleanUrl(raw) {
   u = u.replace(/[),.;]+$/g, "");
   if (!/^https?:\/\//i.test(u)) u = "https://" + u;
   return u.slice(0, 500);
+}
+
+export function normalizeTikTokUrl(raw) {
+  try {
+    const url = new URL(cleanUrl(raw));
+    if (url.protocol === "http:") url.protocol = "https:";
+    if (
+      url.protocol !== "https:" ||
+      !TIKTOK_HOSTS.has(url.hostname.toLowerCase()) ||
+      url.username ||
+      url.password ||
+      (url.port && url.port !== "443")
+    ) {
+      return null;
+    }
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function isPublicIp(address) {
+  const family = isIP(address);
+  if (family === 4) {
+    const [a, b, c] = address.split(".").map(Number);
+    return !(
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      a >= 224 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 0 && (c === 0 || c === 2)) ||
+      (a === 192 && b === 168) ||
+      (a === 198 && (b === 18 || b === 19 || (b === 51 && c === 100))) ||
+      (a === 203 && b === 0 && c === 113)
+    );
+  }
+  if (family === 6) {
+    const ip = address.toLowerCase().split("%")[0];
+    const mapped = ip.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+    if (mapped) return isPublicIp(mapped[1]);
+    const mappedHex = ip.match(/^::ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);
+    if (mappedHex) {
+      const high = Number.parseInt(mappedHex[1], 16);
+      const low = Number.parseInt(mappedHex[2], 16);
+      return isPublicIp(`${high >> 8}.${high & 255}.${low >> 8}.${low & 255}`);
+    }
+    return /^(?:2|3)[0-9a-f]{3}:/.test(ip) && !ip.startsWith("2001:db8:");
+  }
+  return false;
+}
+
+async function checkedTikTokUrl(raw) {
+  const url = normalizeTikTokUrl(raw);
+  if (!url) throw new Error("blocked_tiktok_url");
+  const addresses = await lookup(url.hostname, { all: true, verbatim: true });
+  if (!addresses.length || addresses.some(({ address }) => !isPublicIp(address))) {
+    throw new Error("blocked_tiktok_address");
+  }
+  return url;
+}
+
+function buildSafeTikTokRequestUrl(url) {
+  const host = url.hostname.toLowerCase();
+  if (!TIKTOK_HOSTS.has(host)) throw new Error("blocked_tiktok_url");
+  const safe = new URL(`https://${host}`);
+  safe.pathname = url.pathname || "/";
+  safe.search = url.search || "";
+  safe.hash = "";
+  safe.username = "";
+  safe.password = "";
+  return safe.href;
+}
+
+async function fetchTikTok(rawUrl, options, maxHops = 6) {
+  let current = rawUrl;
+  for (let hop = 0; hop <= maxHops; hop++) {
+    const url = await checkedTikTokUrl(current);
+    const safeHref = buildSafeTikTokRequestUrl(url);
+    const response = await fetch(safeHref, { ...options, redirect: "manual" });
+    const location = response.headers.get("location");
+    if (!REDIRECT_STATUSES.has(response.status) || !location) {
+      return { response, url };
+    }
+    if (hop === maxHops) throw new Error("too_many_tiktok_redirects");
+    current = new URL(location, url).href;
+  }
+  throw new Error("too_many_tiktok_redirects");
 }
 
 export function usernameFromTikTokUrl(url) {
@@ -37,38 +132,33 @@ function isShortTikTok(url) {
 async function resolveRedirect(url, maxHops = 6) {
   let current = cleanUrl(url);
   for (let i = 0; i < maxHops; i++) {
-    try {
-      const r = await fetch(current, {
+    const { response: r, url: finalUrl } = await fetchTikTok(
+      current,
+      {
         method: "GET",
-        redirect: "manual",
         headers: {
           "User-Agent": UA,
           Accept: "text/html,application/xhtml+xml",
         },
         signal: AbortSignal.timeout(10000),
-      });
-      const loc = r.headers.get("location");
-      if (loc && [301, 302, 303, 307, 308].includes(r.status)) {
-        current = loc.startsWith("http") ? loc : new URL(loc, current).href;
-        continue;
-      }
-      // some short links return 200 with meta refresh
-      if (r.status >= 200 && r.status < 300) {
-        const text = (await r.text().catch(() => "")).slice(0, 8000);
-        const meta = text.match(/http-equiv=["']refresh["'][^>]+url=([^"'>\s]+)/i)
-          || text.match(/url=([^"'>\s]*tiktok\.com[^"'>\s]*)/i);
-        if (meta && meta[1]) {
-          const next = meta[1].startsWith("http") ? meta[1] : new URL(meta[1], current).href;
-          if (next !== current) {
-            current = next;
-            continue;
-          }
+      },
+      maxHops - i,
+    );
+    current = finalUrl.href;
+    // Some short links use a meta refresh instead of an HTTP redirect.
+    if (r.status >= 200 && r.status < 300) {
+      const text = (await r.text()).slice(0, 8000);
+      const meta = text.match(/http-equiv=["']refresh["'][^>]+url=([^"'>\s]+)/i)
+        || text.match(/url=([^"'>\s]*tiktok\.com[^"'>\s]*)/i);
+      if (meta && meta[1]) {
+        const next = new URL(meta[1], current).href;
+        if (next !== current) {
+          current = next;
+          continue;
         }
       }
-      return current;
-    } catch {
-      return current;
     }
+    return current;
   }
   return current;
 }
@@ -162,15 +252,18 @@ function parseTikTokEmbedded(html) {
 
 async function fetchPageHtml(pageUrl) {
   try {
-    const r = await fetch(pageUrl, {
-      headers: {
-        "User-Agent": UA,
-        Accept: "text/html,application/xhtml+xml",
-        "Accept-Language": "en-US,en;q=0.9",
+    const { response: r } = await fetchTikTok(
+      pageUrl,
+      {
+        headers: {
+          "User-Agent": UA,
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal: AbortSignal.timeout(14000),
       },
-      signal: AbortSignal.timeout(14000),
-      redirect: "follow",
-    });
+      6,
+    );
     if (!r.ok) return "";
     return (await r.text()).slice(0, 350000);
   } catch (e) {
@@ -194,7 +287,7 @@ async function fetchMetaImages(pageUrl) {
 
 export async function lookupTikTokLink(rawUrl) {
   const inputUrl = cleanUrl(rawUrl);
-  if (!inputUrl || !/tiktok\.com/i.test(inputUrl)) {
+  if (!inputUrl || !normalizeTikTokUrl(inputUrl)) {
     return {
       valid: false,
       inputUrl: inputUrl || "",
@@ -205,7 +298,7 @@ export async function lookupTikTokLink(rawUrl) {
       title: "",
       thumbnail: "",
       avatarUrl: "",
-      message: "empty_or_not_tiktok",
+      message: inputUrl ? "invalid_tiktok_url" : "empty_or_not_tiktok",
     };
   }
 
@@ -229,7 +322,7 @@ export async function lookupTikTokLink(rawUrl) {
   // oEmbed
   try {
     const oeUrl = `https://www.tiktok.com/oembed?url=${encodeURIComponent(resolvedUrl || inputUrl)}`;
-    const r = await fetch(oeUrl, {
+    const { response: r } = await fetchTikTok(oeUrl, {
       headers: { "User-Agent": UA, Accept: "application/json" },
       signal: AbortSignal.timeout(12000),
     });

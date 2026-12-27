@@ -4498,10 +4498,14 @@ app.use((err, _req, res, next) => {
 
 // Auto backup every 5 hours → disk + Telegram bot/channel
 async function backupAndSendTelegram() {
-  const archive = await createFullBackupArchive().catch((e) => {
+  // createFullBackupArchive() is synchronous (it returns an object, not a promise), so it must not be chained with .catch:
+  // that threw a TypeError inside a timer with no handler and crashed the process 2 min after every boot.
+  let archive = null;
+  try {
+    archive = createFullBackupArchive();
+  } catch (e) {
     console.error("[backup-archive]", e.message);
-    return null;
-  });
+  }
   if (!archive) return;
   try {
     const dest = runAutoBackup();
@@ -4518,11 +4522,11 @@ async function backupAndSendTelegram() {
   }
 }
 setInterval(() => {
-  backupAndSendTelegram();
+  backupAndSendTelegram().catch((e) => console.error("[backup]", e.message));
 }, 5 * 60 * 60 * 1000).unref?.();
 // first run ~2 min after boot (avoid cold-start race)
 setTimeout(() => {
-  backupAndSendTelegram();
+  backupAndSendTelegram().catch((e) => console.error("[backup]", e.message));
 }, 2 * 60 * 1000).unref?.();
 
 

@@ -31,6 +31,7 @@ import {
   runAutoBackup,
   listBackups,
   exportFullBackup,
+  createFullBackupArchive,
   importFullBackup,
   SHOP_HOURS,
 } from "./store.js";
@@ -4170,6 +4171,11 @@ app.use((err, _req, res, next) => {
 
 // Auto backup every 5 hours → disk + Telegram bot/channel
 async function backupAndSendTelegram() {
+  const archive = await createFullBackupArchive().catch((e) => {
+    console.error("[backup-archive]", e.message);
+    return null;
+  });
+  if (!archive) return;
   try {
     const dest = runAutoBackup();
     if (dest) auditLog("backup_auto", { dest });
@@ -4177,9 +4183,9 @@ async function backupAndSendTelegram() {
     console.error("[backup]", e.message);
   }
   try {
-    const payload = exportFullBackup();
-    const r = await tg.sendBackupToTelegram(payload);
+    const r = await tg.sendBackupToTelegram(archive);
     auditLog("backup_telegram", { ok: !!r?.ok, error: r?.error || null });
+    if (!r?.ok) console.error("[backup-telegram]", r?.error || "send_failed");
   } catch (e) {
     console.error("[backup-telegram]", e.message);
   }

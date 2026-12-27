@@ -404,7 +404,7 @@ export async function sendDocument(chatId, buffer, filename, caption = "") {
     if (caption) form.append("caption", String(caption).slice(0, 1000));
     form.append(
       "document",
-      new Blob([buffer], { type: "application/json" }),
+      new Blob([buffer], { type: /\.tar\.gz(?:\.part\d+)?$/.test(String(filename || "")) ? "application/gzip" : "application/json" }),
       filename || "backup.json"
     );
     const r = await fetch(`https://api.telegram.org/bot${token}/sendDocument`, {
@@ -420,7 +420,7 @@ export async function sendDocument(chatId, buffer, filename, caption = "") {
 }
 
 /**
- * Send backup JSON to a PRIVATE chat only — never the public channel.
+ * Send backups to a PRIVATE chat only — never the public channel.
  * Set TELEGRAM_BACKUP_CHAT_ID = your personal Telegram user id (or private group).
  * User must have pressed /start on the bot at least once.
  */
@@ -439,29 +439,38 @@ export async function sendBackupToTelegram(payload, filename) {
   }
   if (!botToken()) return { ok: false, error: "not_configured" };
 
+  const isBuffer = Buffer.isBuffer(payload) || Buffer.isBuffer(payload?.buffer);
   const name =
     filename ||
+    payload?.filename ||
     `porpor-backup-${new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-")}.json`;
-  const json = typeof payload === "string" ? payload : JSON.stringify(payload);
-  const buf = Buffer.from(json, "utf8");
-  if (buf.length > 20 * 1024 * 1024) {
-    return { ok: false, error: "backup_too_large" };
-  }
+  const json = isBuffer ? null : typeof payload === "string" ? payload : JSON.stringify(payload);
+  const buf = Buffer.isBuffer(payload) ? payload : isBuffer ? payload.buffer : Buffer.from(json, "utf8");
   const orders =
+    payload?.orders ??
     payload?.db?.orders?.length ??
-    payload?.orders?.length ??
     0;
   const plain =
-    "Porpor Backup (private)\n" +
+    "Porpor Full Backup (private)\n" +
     new Date().toISOString().slice(0, 19) +
     "Z\nsize " +
-    (buf.length / 1024).toFixed(1) +
-    " KB · orders ~" +
-    orders;
-  const r = await sendDocument(chat, buf, name, plain);
-  if (!r.ok) console.warn("[telegram] private backup send failed", r.error || r.raw);
-  else console.log("[telegram] private backup sent →", chat, name, buf.length);
-  return r;
+    (buf.length / 1024 / 1024).toFixed(1) +
+    " MB · orders ~" + orders +
+    (payload?.files != null ? ` · upload files ${payload.files}` : "");
+  const partSize = 49 * 1024 * 1024;
+  const totalParts = Math.ceil(buf.length / partSize) || 1;
+  for (let i = 0; i < totalParts; i++) {
+    const partName = totalParts === 1 ? name : `${name}.part${String(i + 1).padStart(3, "0")}`;
+    const caption = totalParts === 1 ? plain : `${plain}\nPart ${i + 1}/${totalParts} — join downloaded parts in order to rebuild the .tar.gz file.`;
+    const part = buf.subarray(i * partSize, Math.min((i + 1) * partSize, buf.length));
+    const r = await sendDocument(chat, part, partName, caption);
+    if (!r.ok) {
+      console.warn("[telegram] private backup send failed", `part ${i + 1}/${totalParts}`, r.error || r.raw);
+      return { ...r, sentParts: i, totalParts };
+    }
+  }
+  console.log("[telegram] private backup sent →", chat, name, buf.length, `${totalParts} part(s)`);
+  return { ok: true, sentParts: totalParts, totalParts };
 }
 
 

@@ -129,6 +129,12 @@ Set either in Render env or Admin → Settings:
 - `TELEGRAM_CHANNEL_ID` / tgChannelId (e.g. `-100...`)
 Bot must be **admin** of the channel.
 
+## Full backup to Telegram
+- Set `TELEGRAM_BACKUP_CHAT_ID` (or `TG_BACKUP_CHAT_ID`) to a private user/group chat ID. The chat must start the bot first.
+- The server sends a compressed `porpor-full-backup-*.tar.gz` archive on startup (after 2 minutes) and every 5 hours.
+- The archive includes the database, other persistent data files, historical database snapshots, and all files in `data/uploads/`; credentials/secrets in the database and snapshots are redacted.
+- Archives larger than Telegram's 49 MB document limit are sent as numbered `.part001`, `.part002`, etc. files; download all parts and concatenate them in order to rebuild the `.tar.gz`. Check server logs if any part cannot be sent.
+
 
 ## Storefront UI (v2)
 - `src/sf-match-v2.css` loads last and defines the storefront layout: 1440px container, 16/6 banner, 3→6 column square game tiles, flat white header/footer, card ring style. Palette stays Porpor blue.

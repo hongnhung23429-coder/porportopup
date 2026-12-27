@@ -1,5 +1,7 @@
 import fs from "fs";
 import path from "path";
+import os from "os";
+import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 import crypto from "crypto";
 
@@ -473,9 +475,33 @@ export function listBackups() {
     }));
 }
 
+const BACKUP_SECRET_KEYS = new Set([
+  "tgBotToken", "kaiBotToken", "kaiOrderBotToken", "orderBotToken",
+  "robuxCookie", "robuxTotpSecret",
+  "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey",
+  "kaiAbaKey", "adminPassword", "adminTotpSecret",
+  "paywayApiKey", "paywayMerchant", "jlaApiKey", "barayApiKey",
+  "khmerTopupApiKey", "foxApiKey", "foxApiSecret", "bay2gameApiKey",
+]);
+
+function scrubBackupSecrets(obj) {
+  if (!obj || typeof obj !== "object") return obj;
+  if (Array.isArray(obj)) return obj.map(scrubBackupSecrets);
+  const out = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (BACKUP_SECRET_KEYS.has(key)) out[key] = value ? "[REDACTED]" : "";
+    else out[key] = value && typeof value === "object" ? scrubBackupSecrets(value) : value;
+  }
+  return out;
+}
+
+function scrubBackupJsonFile(file) {
+  const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+  fs.writeFileSync(file, JSON.stringify(scrubBackupSecrets(parsed)));
+}
 
 /** Full snapshot for server migration (db + metadata). */
-export function exportFullBackup() {
+export function exportFullBackup({ includeUploads = true } = {}) {
   ensure();
   const db = read();
   let livechat = null;
@@ -494,7 +520,7 @@ export function exportFullBackup() {
   let totalBytes = 0;
   const skipped = [];
   try {
-    if (fs.existsSync(UPLOAD_DIR)) {
+    if (includeUploads && fs.existsSync(UPLOAD_DIR)) {
       uploads = fs.readdirSync(UPLOAD_DIR).filter((f) => !f.startsWith(".") && !f.endsWith(".tmp"));
       for (const name of uploads) {
         try {
@@ -531,30 +557,7 @@ export function exportFullBackup() {
     uploadBytes: totalBytes,
   };
   // Deep-clone db and STRIP secrets — backups go to Telegram; never embed tokens
-  const SECRET_KEYS = new Set([
-    "tgBotToken", "kaiBotToken", "kaiOrderBotToken", "orderBotToken",
-    "robuxCookie", "robuxTotpSecret",
-    "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey",
-    "kaiAbaKey", "adminPassword", "adminTotpSecret",
-    "paywayApiKey", "paywayMerchant", "jlaApiKey", "barayApiKey",
-    "khmerTopupApiKey", "foxApiKey", "foxApiSecret", "bay2gameApiKey",
-  ]);
-  function scrub(obj) {
-    if (!obj || typeof obj !== "object") return obj;
-    if (Array.isArray(obj)) return obj.map(scrub);
-    const out = {};
-    for (const [k, v] of Object.entries(obj)) {
-      if (SECRET_KEYS.has(k)) {
-        out[k] = v ? "[REDACTED]" : "";
-        continue;
-      }
-      // nested settings blobs
-      if (v && typeof v === "object") out[k] = scrub(v);
-      else out[k] = v;
-    }
-    return out;
-  }
-  const safeDb = scrub(JSON.parse(JSON.stringify(db)));
+  const safeDb = scrubBackupSecrets(JSON.parse(JSON.stringify(db)));
   return {
     version: 2,
     kind: "porpor-full-backup",
@@ -568,6 +571,71 @@ export function exportFullBackup() {
     skippedUploads: skipped,
     stats: serviceStats,
   };
+}
+
+/** Build a compressed full data archive for off-site backup. */
+export function createFullBackupArchive() {
+  ensure();
+  const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), "porpor-backup-"));
+  const stageDir = path.join(tempDir, "porpor-data");
+  const archivePath = path.join(tempDir, "porpor-backup.tar.gz");
+  fs.mkdirSync(stageDir);
+
+  try {
+    const backup = exportFullBackup({ includeUploads: false });
+    for (const name of fs.readdirSync(DATA_DIR)) {
+      if (name === "db.json" || name === "db.json.tmp") continue;
+      const source = path.join(DATA_DIR, name);
+      const target = path.join(stageDir, name);
+      if (fs.lstatSync(source).isSymbolicLink()) continue;
+      fs.cpSync(source, target, {
+        recursive: true,
+        preserveTimestamps: true,
+        filter: (src) => !path.basename(src).endsWith(".tmp") && !path.basename(src).endsWith(".lock"),
+      });
+    }
+
+    const oldDb = path.join(stageDir, "db.json.bak");
+    if (fs.existsSync(oldDb) && fs.lstatSync(oldDb).isFile()) scrubBackupJsonFile(oldDb);
+    const snapshotsDir = path.join(stageDir, "backups");
+    if (fs.existsSync(snapshotsDir) && fs.lstatSync(snapshotsDir).isDirectory()) {
+      const scrubSnapshots = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const file = path.join(dir, entry.name);
+          if (entry.isDirectory()) scrubSnapshots(file);
+          else if (entry.isFile() && entry.name.endsWith(".json")) scrubBackupJsonFile(file);
+        }
+      };
+      scrubSnapshots(snapshotsDir);
+    }
+
+    fs.writeFileSync(path.join(stageDir, "db.json"), JSON.stringify(backup.db));
+    fs.writeFileSync(
+      path.join(stageDir, "BACKUP-INFO.txt"),
+      [
+        "Porpor full data backup",
+        `Exported: ${backup.exportedAt}`,
+        "Database credentials/secrets are redacted.",
+        "All files in data/uploads are included.",
+        "Historical data/backups snapshots are included with credentials/secrets redacted.",
+        "Restore runtime environment credentials separately.",
+        "",
+      ].join("\n"),
+    );
+
+    execFileSync("tar", ["-czf", archivePath, "-C", tempDir, "porpor-data"], { stdio: "pipe" });
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    return {
+      buffer: fs.readFileSync(archivePath),
+      filename: `porpor-full-backup-${stamp}.tar.gz`,
+      orders: backup.stats.orders,
+      files: fs.readdirSync(UPLOAD_DIR, { withFileTypes: true })
+        .filter((entry) => entry.isFile() && !entry.name.startsWith(".") && !entry.name.endsWith(".tmp"))
+        .length,
+    };
+  } finally {
+    fs.rmSync(tempDir, { recursive: true, force: true });
+  }
 }
 
 /** Restore from exportFullBackup payload. Returns summary. Safe for server migration. */

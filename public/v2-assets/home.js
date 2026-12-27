@@ -113,9 +113,7 @@
     if (!list.length) { sec.hidden = true; pg.hidden = true; return; }
     var h = sec.querySelector("[data-pop-title]");
     if (h) h.textContent = c.titleKm || "ហ្គេមពេញនិយម";
-    pg.innerHTML = list.map(function (g, i) {
-      return gameCard(g).replace('<div class="img">', '<div class="img"><span class="pop-rank">' + (i + 1) + "</span>");
-    }).join("");
+    pg.innerHTML = list.map(gameCard).join("");
     sec.hidden = false; pg.hidden = false;
   }
 

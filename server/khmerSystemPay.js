@@ -92,7 +92,7 @@ export async function createQr(amount, billNumber, username) {
   if (!isPaymentReady()) {
     return { success: false, ok: false, error: "ABA_API_KEY or ABA_MERCHANT_ID not set", simulation: true };
   }
-  const QR_EXPIRE_SEC = Math.max(300, Number(process.env.QR_EXPIRE_SEC || 3600) || 3600);
+  const QR_EXPIRE_SEC = Math.max(300, Number(process.env.QR_EXPIRE_SEC || 300) || 300);
   const payload = {
     api_key: apiKey(),
     merchant_id: merchantId(),

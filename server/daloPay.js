@@ -40,22 +40,14 @@ function settingsBag() {
  * @param {"settings"|"env"|"auto"} source
  */
 export function apiKey(source = "auto") {
-  const s = settingsBag();
-  const fromSettings = clean(s.daloApiKey || "");
-  const fromEnv = clean(process.env.DALO_API_KEY || "");
-  if (source === "settings") return fromSettings;
-  if (source === "env") return fromEnv;
-  // auto: settings first (admin-filled), then env
-  return fromSettings || fromEnv;
+  // Admin settings keys disabled — Render DALO_API_KEY only
+  void source;
+  void settingsBag;
+  return clean(process.env.DALO_API_KEY || "");
 }
 
-export function webhookSecret(source = "auto") {
-  const s = settingsBag();
-  const fromSettings = clean(s.daloWebhookSecret || "");
-  const fromEnv = clean(process.env.DALO_WEBHOOK_SECRET || "");
-  if (source === "settings") return fromSettings;
-  if (source === "env") return fromEnv;
-  return fromSettings || fromEnv;
+export function webhookSecret() {
+  return clean(process.env.DALO_WEBHOOK_SECRET || "");
 }
 
 export function webhookSecrets() {

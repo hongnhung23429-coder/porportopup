@@ -217,7 +217,10 @@
       var d = r.data || {};
       if (!r.ok) {
         var code = d.error || d.detail || "";
-        S.err = ERR[code] || (d.message ? String(d.message) : (code === "qr_failed" ? "Could not create the payment QR. Please try again or contact support." : "Checkout failed. Please try again." + (code ? " (" + code + (/^[a-z_]{3,40}$/.test(d.detail || "") && d.detail !== code ? ": " + d.detail : "") + (r.status ? " / " + r.status : "") + ")" : (r.status ? " (HTTP " + r.status + ")" : ""))));
+        var why = String(d.detail || d.message || "").replace(/[<>]/g, "").slice(0, 160);
+        if (ERR[code]) S.err = ERR[code] + (why && why !== code ? " — " + why : "");
+        else if (code === "qr_failed") S.err = "Could not create the payment QR." + (why ? " Reason: " + why : " Please try again or contact support.");
+        else S.err = (d.message ? String(d.message) : "Checkout failed. Please try again.") + (code ? " (" + code + (why && why !== code ? ": " + why : "") + (r.status ? " / " + r.status : "") + ")" : (r.status ? " (HTTP " + r.status + ")" : ""));
         return render();
       }
       var p = d.payment || {};

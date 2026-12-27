@@ -1896,7 +1896,7 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
       updateOrder(id, { status: "failed", note: lastErr || "qr_failed" });
       return res.status(502).json({ error: "qr_failed", detail: lastErr || "qr_failed" });
     }
-    const QR_EXPIRE_SEC = Math.max(3600, Number(process.env.QR_EXPIRE_SEC || 3600) || 3600);
+    const QR_EXPIRE_SEC = Math.max(300, Number(process.env.QR_EXPIRE_SEC || 300) || 300);
     const minExp = Date.now() + QR_EXPIRE_SEC * 1000;
     let expiresAt = qr.expiresAt;
     if (!Number.isFinite(Date.parse(expiresAt)) || Date.parse(expiresAt) < minExp) expiresAt = new Date(minExp).toISOString();
@@ -2313,7 +2313,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
   }
   // QR lifetime: default / minimum 1 hour (3600s). Provider may return shorter —
   // we still expose at least 1h to the client countdown; actual bank QR may vary.
-  const QR_EXPIRE_SEC = Math.max(3600, Number(process.env.QR_EXPIRE_SEC || 3600) || 3600);
+  const QR_EXPIRE_SEC = Math.max(300, Number(process.env.QR_EXPIRE_SEC || 300) || 300);
   const minExpiryMs = Date.now() + QR_EXPIRE_SEC * 1000;
   let expiresAt =
     qr.expires_at ||

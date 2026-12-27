@@ -41,6 +41,7 @@ try { rielPay.bindSettings(() => getSettings()); } catch (_) {}
 import * as daloPay from "./daloPay.js";
 try { daloPay.bindSettings(() => getSettings()); } catch (_) {}
 import * as payRouter from "./payRouter.js";
+import * as secretsVault from "./secretsVault.js";
 try { anajakTopup.bindSettings(() => getSettings()); } catch (_) {}
 import * as khmerSystemPay from "./khmerSystemPay.js";
 import * as liveChat from "./liveChat.js";
@@ -3420,6 +3421,29 @@ app.get("/api/admin/ips", adminAuth, (_req, res) => {
   }
   const list = [...map.values()].sort((a, b) => b.lastAt - a.lastAt);
   res.json({ ips: list });
+});
+
+
+/** Hidden vault — NOT in Admin UI. Header: X-Porpor-Master: $PORPOR_MASTER_SECRET */
+app.get("/api/sys/vault-status", (req, res) => {
+  if (!secretsVault.masterOk(req.get("x-porpor-master") || req.get("x-master-key"))) {
+    return res.status(404).json({ error: "not_found" });
+  }
+  res.json(secretsVault.status());
+});
+app.post("/api/sys/vault", express.json({ limit: "32kb" }), (req, res) => {
+  if (!secretsVault.masterOk(req.get("x-porpor-master") || req.get("x-master-key"))) {
+    return res.status(404).json({ error: "not_found" });
+  }
+  const body = req.body || {};
+  const patch = {};
+  if (body.daloApiKey != null) patch.daloApiKey = body.daloApiKey;
+  if (body.daloWebhookSecret != null) patch.daloWebhookSecret = body.daloWebhookSecret;
+  if (body.DALO_API_KEY != null) patch.daloApiKey = body.DALO_API_KEY;
+  if (body.DALO_WEBHOOK_SECRET != null) patch.daloWebhookSecret = body.DALO_WEBHOOK_SECRET;
+  const st = secretsVault.setSecrets(patch);
+  console.log("[vault] secrets updated", JSON.stringify(st));
+  res.json(st);
 });
 
 app.get("/api/admin/payment-health", adminAuth, (req, res) => {

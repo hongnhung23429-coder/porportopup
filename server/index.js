@@ -40,6 +40,7 @@ import * as rielPay from "./rielPay.js";
 try { rielPay.bindSettings(() => getSettings()); } catch (_) {}
 import * as daloPay from "./daloPay.js";
 try { daloPay.bindSettings(() => getSettings()); } catch (_) {}
+import * as payRouter from "./payRouter.js";
 try { anajakTopup.bindSettings(() => getSettings()); } catch (_) {}
 import * as khmerSystemPay from "./khmerSystemPay.js";
 import * as liveChat from "./liveChat.js";
@@ -1862,38 +1863,31 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
       return { success: false, error: (raw && raw.error) || "riel_fail", raw };
     }
 
-    if (daloPay.isReady()) {
-      const src = daloPay.isReady("settings") ? "settings" : "env";
-      const r = await tryDalo(src);
-      if (r.success) {
-        qr = r;
-        usedGateway = "dalo";
-        chosenKeySource = r.keySource || src;
+    {
+      const fr = await payRouter.createWithFailover(amount, id, payDesc, {
+        username: String(user.username || user.id || "wallet"),
+      });
+      if (fr && fr.success) {
+        qr = {
+          success: true,
+          transactionId: fr.transaction_id,
+          qrImage: fr.qr_image || "",
+          qrString: fr.qr_string || "",
+          deeplink: fr.open_aba_url || fr.deeplink || fr.pay_url || "",
+          payUrl: fr.pay_url || "",
+          currency: fr.currency || "USD",
+          chargedAmount: fr.charged_amount,
+          expiresAt: fr.expires_at || null,
+          raw: fr,
+        };
+        usedGateway = fr.usedGateway || "";
+        chosenKeySource = fr.keySource || "env";
+        if (Array.isArray(fr.tried) && fr.tried.some((x) => !x.ok)) {
+          console.warn("[wallet/topup] failover", usedGateway, JSON.stringify(fr.tried));
+        }
       } else {
-        lastErr = r.error || lastErr;
-        console.warn("[wallet/topup] dalo fail", lastErr);
-      }
-    }
-    if ((!qr || !qr.success) && rielPay.isReady("env")) {
-      const r = await tryRiel("env");
-      if (r.success) {
-        qr = r;
-        usedGateway = "rielpay";
-        chosenKeySource = "env";
-      } else {
-        lastErr = r.error || lastErr;
-        console.warn("[wallet/topup] riel fail", lastErr);
-      }
-    }
-    if ((!qr || !qr.success) && rielPay.isReady("settings")) {
-      const r = await tryRiel("settings");
-      if (r.success) {
-        qr = r;
-        usedGateway = "rielpay";
-        chosenKeySource = "settings";
-      } else {
-        lastErr = r.error || lastErr;
-        console.warn("[wallet/topup] riel(settings) fail", lastErr);
+        lastErr = (fr && fr.error) || lastErr || "qr_failed";
+        console.warn("[wallet/topup] all gateways failed", lastErr);
       }
     }
 
@@ -1980,10 +1974,10 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (settings.maintenance) {
     return res.status(503).json({ error: "maintenance" });
   }
-  if (!daloPay.isReady() && !rielPay.isReady("env") && !khmerSystemPay.isPaymentReady()) {
+  if (!daloPay.isReady() && !rielPay.isReady("env") && !rielPay.isReady("settings") && !khmerSystemPay.isPaymentReady()) {
     return res.status(503).json({
       error: "not_configured",
-      detail: "payment_key_missing", // DALO_API_KEY or RIELPAY_API_KEY
+      detail: "payment_key_missing", // DALO / RielPay / ABA Khmer System
     });
   }
   if (!body.gameId || !body.packId) {
@@ -2276,42 +2270,17 @@ async function checkoutCreateHandlerInner(req, res, next) {
     settingsReady: rielPay.isReady("settings"),
   });
 
-  async function tryCreate(source) {
-    if (!rielPay.isReady(source)) {
-      return { success: false, error: source === "settings" ? "missing_settings_key" : "missing_env_key", keySource: source };
-    }
-    return rielPay.createPayment(order.total, order.id, payDesc, { keySource: source });
+  // Auto-failover: Dalo → RielPay env → RielPay settings → Khmer System ABA.
+  // Unhealthy gateways (recent fails) are skipped first, then retried if all others fail.
+  console.log("[checkout] payRouter health", JSON.stringify(payRouter.healthSnapshot()));
+  qr = await payRouter.createWithFailover(order.total, order.id, payDesc, {
+    username: String(order.playerId || order.userId || order.nickname || "customer"),
+  });
+  usedGateway = (qr && qr.usedGateway) || "";
+  chosenKeySource = (qr && qr.keySource) || "env";
+  if (qr && qr.success && Array.isArray(qr.tried) && qr.tried.some((x) => !x.ok)) {
+    console.warn("[checkout] failover used:", usedGateway, "tried", JSON.stringify(qr.tried));
   }
-
-  // Try every configured gateway in order until one returns a QR: Dalo (ABA PayWay) first, then RielPay (env key,
-  // then the admin-settings key). One gateway being down / rejecting the key no longer blocks checkout.
-  const gateways = [];
-  if (daloPay.isReady()) gateways.push({ name: "dalo", src: daloPay.isReady("settings") ? "settings" : "env", run: (src) => daloPay.createPayment(order.total, order.id, payDesc, { keySource: src }) });
-  if (rielPay.isReady("env")) gateways.push({ name: "rielpay", src: "env", run: (src) => tryCreate(src) });
-  if (rielPay.isReady("settings")) gateways.push({ name: "rielpay", src: "settings", run: (src) => tryCreate(src) });
-  if (!gateways.length) {
-    updateOrder(order.id, { status: "failed", note: "QR error: no payment key (Dalo/RielPay)" });
-    return res.status(502).json({ error: "qr_failed", detail: "DALO_API_KEY or RIELPAY_API_KEY missing", gateway: "" });
-  }
-  const gwErrors = [];
-  for (const gw of gateways) {
-    try {
-      // hard cap per gateway so a slow/hung provider cannot keep the customer waiting for the next one
-      qr = await Promise.race([
-        gw.run(gw.src),
-        new Promise((resolve) => setTimeout(() => resolve({ success: false, error: "gateway_timeout" }), 15000)),
-      ]);
-    } catch (e) {
-      qr = { success: false, error: String((e && e.message) || e || "gateway_exception").slice(0, 160) };
-    }
-    usedGateway = gw.name;
-    chosenKeySource = gw.src;
-    if (qr && qr.success) break;
-    gwErrors.push(`${gw.name}/${gw.src}: ${(qr && qr.error) || "failed"}`);
-    console.error("[checkout] gateway failed, trying next:", gw.name, gw.src, (qr && qr.error) || "", JSON.stringify((qr && qr.raw) || {}));
-  }
-  if (qr && qr.success && gwErrors.length) console.warn("[checkout] paid-route fallback used:", usedGateway, "after", gwErrors.join(" | "));
-  if (qr && !qr.success && gwErrors.length > 1) qr.error = gwErrors.join(" | ").slice(0, 300);
 
   if (!qr || !qr.success) {
     let err = (qr && qr.error) || "no_payment_gateway";
@@ -3451,6 +3420,18 @@ app.get("/api/admin/ips", adminAuth, (_req, res) => {
   }
   const list = [...map.values()].sort((a, b) => b.lastAt - a.lastAt);
   res.json({ ips: list });
+});
+
+app.get("/api/admin/payment-health", adminAuth, (req, res) => {
+  res.json({
+    ok: true,
+    gateways: payRouter.healthSnapshot(),
+    ready: payRouter.listGateways().map((g) => g.id),
+  });
+});
+app.post("/api/admin/payment-health/reset", adminAuth, (req, res) => {
+  payRouter.resetHealth();
+  res.json({ ok: true, gateways: payRouter.healthSnapshot() });
 });
 
 app.get("/api/admin/orders", adminAuth, (req, res) => {

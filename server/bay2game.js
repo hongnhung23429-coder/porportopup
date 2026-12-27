@@ -1,17 +1,22 @@
 /**
  * Bay2Game reseller API (3rd top-up supplier)
- * Docs: https://bay2game.xyz (Developer docs)
- * Env (Render only): BAY2GAME_API_KEY  · optional BAY2GAME_URL (default https://api.bay2game.xyz/api)
+ * Docs: https://bay2game.xyz/developer_docs  (bay2game.xyz now redirects to bay2game.com)
+ * Env (Render only): BAY2GAME_API_KEY  · optional BAY2GAME_URL (overrides the host list below)
+ * Hosts: https://api.bay2game.com/api first, the old https://api.bay2game.xyz/api as fallback for read calls.
  *
  * GET /profile?api_key                                → { status, user:{ balance (USD) } }
  * GET /categories?api_key                             → { status, categories:[{ game_code, name, game_fields }] }
  * GET /products?api_key&game_code                     → { status, game, products:[{ product_code, name, sell_price, status }] }
  * GET /create_order?api_key&product_code&game_user_id&game_zone_id&reference
  *                                                     → { status:"SUCCESS", reference, amount, balance_after, ... }
+ * GET /check_order?api_key&reference                  → order status (see checkOrder)
  */
 import { cred } from "./credentials.js";
 
-const BASE = (process.env.BAY2GAME_URL || "https://api.bay2game.xyz/api").replace(/\/+$/, "");
+const HOSTS = (process.env.BAY2GAME_URL
+  ? [process.env.BAY2GAME_URL]
+  : ["https://api.bay2game.com/api", "https://api.bay2game.xyz/api"]).map((h) => h.replace(/\/+$/, ""));
+let hostIdx = 0; // index of the host that last answered; sticks so create_order uses the host that works
 
 function key() {
   return cred(["BAY2GAME_API_KEY"], "bay2gameApiKey");
@@ -28,7 +33,7 @@ function redact(s) {
   return out.replace(/api_key=[^&\s"']+/gi, "api_key=***");
 }
 
-async function api(path, params = {}, { timeout = 15000 } = {}) {
+async function api(path, params = {}, { timeout = 15000, fallback = true } = {}) {
   if (!isBay2GameReady()) {
     throw Object.assign(new Error("BAY2GAME_API_KEY not set"), { code: "not_configured" });
   }
@@ -37,14 +42,25 @@ async function api(path, params = {}, { timeout = 15000 } = {}) {
     if (v !== undefined && v !== null && v !== "") q.set(k, String(v));
   }
   let r;
-  try {
-    r = await fetch(`${BASE}${path}?${q}`, {
-      headers: { Accept: "application/json" },
-      signal: AbortSignal.timeout(timeout),
-    });
-  } catch (e) {
-    throw Object.assign(new Error(redact(e.message || "network error")), { code: "network" });
+  let lastErr;
+  // A connection-level failure (DNS / refused / reset) on a read call moves on to the next host.
+  // create_order never switches host after a failure: the request may already have reached the supplier.
+  const tries = fallback ? HOSTS.length : 1;
+  for (let i = 0; i < tries; i++) {
+    const idx = (hostIdx + i) % HOSTS.length;
+    try {
+      r = await fetch(`${HOSTS[idx]}${path}?${q}`, {
+        headers: { Accept: "application/json" },
+        signal: AbortSignal.timeout(timeout),
+      });
+      hostIdx = idx;
+      lastErr = null;
+      break;
+    } catch (e) {
+      lastErr = e;
+    }
   }
+  if (lastErr) throw Object.assign(new Error(redact(lastErr.message || "network error")), { code: "network" });
   const data = await r.json().catch(() => ({}));
   const st = String(data.status || "").toUpperCase();
   if (!r.ok || (st && st !== "SUCCESS")) {
@@ -153,8 +169,13 @@ export async function placeOrder({ productCode, playerId, serverId, reference })
       game_zone_id: serverId,
       reference,
     },
-    { timeout: 40000 },
+    { timeout: 40000, fallback: false },
   );
+}
+
+/** Status of an order by our own reference (GET /check_order). */
+export async function checkOrder(reference) {
+  return api("/check_order", { reference });
 }
 
 export function summarizeStatus(status) {

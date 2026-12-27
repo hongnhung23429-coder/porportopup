@@ -131,7 +131,7 @@ function write(db) {
 export const SECRET_SETTING_KEYS = [
   "tgBotToken", "kaiBotToken", "kaiOrderBotToken", "orderBotToken",
   "robuxCookie", "robuxTotpSecret",
-  "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey",
+  "rielpayApiKey", "rielpayWebhookSecret", "daloApiKey", "daloWebhookSecret", "anajakApiKey",
   "kaiAbaKey", "adminPassword", "adminTotpSecret",
   "paywayApiKey", "jlaApiKey", "barayApiKey",
   "khmerTopupApiKey", "foxApiKey", "foxApiSecret", "bay2gameApiKey",
@@ -162,6 +162,12 @@ export function clearDiskSecretsWhenEnvSet() {
     }
     if ((process.env.RIELPAY_WEBHOOK_SECRET || "").trim()) {
       patch.rielpayWebhookSecret = "";
+    }
+    if ((process.env.DALO_API_KEY || "").trim()) {
+      patch.daloApiKey = "";
+    }
+    if ((process.env.DALO_WEBHOOK_SECRET || "").trim()) {
+      patch.daloWebhookSecret = "";
     }
     if ((process.env.KAI_BOT_TOKEN || process.env.KAI_ORDER_BOT_TOKEN || "").trim()) {
       patch.kaiBotToken = "";
@@ -478,7 +484,7 @@ export function listBackups() {
 const BACKUP_SECRET_KEYS = new Set([
   "tgBotToken", "kaiBotToken", "kaiOrderBotToken", "orderBotToken",
   "robuxCookie", "robuxTotpSecret",
-  "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey",
+  "rielpayApiKey", "rielpayWebhookSecret", "daloApiKey", "daloWebhookSecret", "anajakApiKey",
   "kaiAbaKey", "adminPassword", "adminTotpSecret",
   "paywayApiKey", "paywayMerchant", "jlaApiKey", "barayApiKey",
   "khmerTopupApiKey", "foxApiKey", "foxApiSecret", "bay2gameApiKey",

@@ -1977,7 +1977,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (!daloPay.isReady()) {
     return res.status(503).json({
       error: "not_configured",
-      detail: "DALO_API_KEY missing — Admin Settings → ABA PayWay (Dalo)",
+      detail: "DALO_API_KEY missing on Render Environment",
     });
   }
   if (!body.gameId || !body.packId) {
@@ -3753,9 +3753,26 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
     topupChanged = true;
   }
   if (topupChanged) { try { catalog.clearPublicCatalogCache?.(); } catch {} }
-  if (patch.rielpayApiKey === "" || patch.rielpayApiKey === "••••••••") {
-    delete patch.rielpayApiKey; // keep existing
-  }
+  // Payment API keys: Render env only — never accept/store from Admin
+  delete patch.rielpayApiKey;
+  delete patch.rielpayWebhookSecret;
+  delete patch.daloApiKey;
+  delete patch.daloWebhookSecret;
+  delete patch.kaiAbaKey;
+  delete patch.kaiAbaMerchant;
+  // clear any previously stored payment keys in settings file
+  try {
+    const cur = getSettings() || {};
+    if (cur.rielpayApiKey || cur.daloApiKey || cur.kaiAbaKey || cur.rielpayWebhookSecret || cur.daloWebhookSecret) {
+      patch.rielpayApiKey = "";
+      patch.rielpayWebhookSecret = "";
+      patch.daloApiKey = "";
+      patch.daloWebhookSecret = "";
+      patch.kaiAbaKey = "";
+      patch.kaiAbaMerchant = "";
+    }
+  } catch (_) {}
+
   if (patch.anajakApiKey === "" || patch.anajakApiKey === "••••••••") {
     delete patch.anajakApiKey;
   }

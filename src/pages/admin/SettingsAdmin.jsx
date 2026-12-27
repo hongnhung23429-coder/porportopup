@@ -430,8 +430,8 @@ export default function SettingsAdmin() {
         <h2>Pop-up ពេលចូលវេបសាយ</h2>
         <p className="ad-hint">បង្ហាញម្តងពេលអតិថិជនចូលហាង (ទំព័រដើម, Help, Reseller, Orders, Wallet)។ កែអត្ថបទ នោះអ្នកដែលបានបិទរួចនឹងឃើញថ្មីម្តងទៀត។</p>
         <label className="ad-check" style={{ display: "flex", alignItems: "center", gap: 10, margin: "6px 0 14px", fontWeight: 700 }}>
-          <input type="checkbox" checked={!!(form.welcomePopup || {}).enabled} onChange={(e) => setWp("enabled", e.target.checked)} />
-          បើក Pop-up
+          <input type="checkbox" checked={false} disabled onChange={() => {}} />
+          Pop-up បានលុប (disabled)
         </label>
         <WideImageSlot
           src={(form.welcomePopup || {}).imageUrl}

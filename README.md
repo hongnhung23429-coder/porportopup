@@ -8,7 +8,7 @@
 npm install
 
 # Terminal 1 — API + admin backend
-npm run dev:server
+ADMIN_PASSWORD='your-local-password' npm run dev:server
 
 # Terminal 2 — React (proxies /api → :3000)
 npm run dev
@@ -16,7 +16,7 @@ npm run dev
 
 - Store: http://localhost:5173  
 - Admin: http://localhost:5173/admin  
-- Default password: `porpor-admin-2026` (override with `ADMIN_PASSWORD`)
+- Set a unique `ADMIN_PASSWORD` before starting the server; never use a shared or committed password.
 
 ## Production
 

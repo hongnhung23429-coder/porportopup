@@ -227,8 +227,8 @@ function adminAuth(req, res, next) {
 }
 
 function newCode() {
-  // Format: PORPOR + 10 hex (e.g. PORPOR2A1CF23C37) — no hyphen
-  return `PORPOR${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+  // The order ID is also the bearer credential for public order tracking.
+  return `PORPOR${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
 }
 
 function uniqueCode() {
@@ -271,8 +271,6 @@ function publicOrder(o) {
     needsManual: !!o.needsManual,
     deliveryType: o.deliveryType || "topup",
     giftCode: o.giftCode || null,
-    note: o.note || "",
-    telegramId: o.telegramId || null,
   };
 }
 
@@ -779,9 +777,8 @@ app.get("/api/ticker", (_req, res) => {
       if (game && pack) label = `${game} — ${pack}${qty}`;
       else if (pack) label = `${pack}${qty}`;
       else if (game) label = `${game}${qty}`;
-      else label = `Order ${String(o.id || "").slice(-6)}`;
+      else label = "Order";
       return {
-        id: String(o.id || "").slice(-8),
         label: label.slice(0, 56),
         at: stamp(o),
       };
@@ -1729,7 +1726,7 @@ app.post("/api/wallet/topup", blockScriptBuyer, limit("checkout", { limit: 8, wi
     if (!rielPay.isReady("env")) {
       return res.status(503).json({ error: "not_configured" });
     }
-    const id = `PORPORW${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
+    const id = `PORPORW${crypto.randomBytes(16).toString("hex").toUpperCase()}`;
     const order = createOrder({
       id,
       status: "pending",
@@ -2663,7 +2660,7 @@ app.get("/api/admin/anajak/services", adminAuth, async (req, res) => {
   }
 });
 
-app.get("/api/orders/track", async (req, res) => {
+app.get("/api/orders/track", limit("ordertrack", { limit: 30, windowMs: 60_000 }), async (req, res) => {
   const q = String(req.query.q || "").trim().toLowerCase();
   if (!q) return res.json([]);
   let order = listOrders().find((o) => o.id.toLowerCase() === q);

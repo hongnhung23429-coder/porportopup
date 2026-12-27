@@ -68,3 +68,9 @@ App limits are **per instance in memory**. Large volumetric DDoS must be stopped
 - Payment confirmed only via provider API, not client claims  
 - Strong `ADMIN_PASSWORD` + private `ADMIN_PATH`  
 - Optional `ADMIN_TOTP_SECRET` for admin 2FA  
+
+## Public order tracking and TikTok lookup
+
+- New order IDs contain 128 random bits and act as bearer credentials for public order tracking. Do not publish or share them except with support.
+- The public ticker does not expose order IDs. Treat older order IDs the same way; only people who know an order ID should be able to view its tracking details and gift code.
+- TikTok lookup accepts only HTTPS URLs on the approved TikTok hostnames and validates each redirect and resolved address before making a server-side request.

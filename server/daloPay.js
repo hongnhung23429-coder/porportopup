@@ -10,6 +10,7 @@
  * Settings: daloApiKey, daloWebhookSecret (Admin)
  */
 import crypto from "crypto";
+import * as secretsVault from "./secretsVault.js";
 
 const DEFAULT_BASE = "https://dalodesk.com";
 
@@ -40,14 +41,14 @@ function settingsBag() {
  * @param {"settings"|"env"|"auto"} source
  */
 export function apiKey(source = "auto") {
-  // Admin settings keys disabled — Render DALO_API_KEY only
+  // Priority: Render env → server secrets vault (never Admin UI)
   void source;
   void settingsBag;
-  return clean(process.env.DALO_API_KEY || "");
+  return secretsVault.getSecret("daloApiKey");
 }
 
 export function webhookSecret() {
-  return clean(process.env.DALO_WEBHOOK_SECRET || "");
+  return secretsVault.getSecret("daloWebhookSecret");
 }
 
 export function webhookSecrets() {

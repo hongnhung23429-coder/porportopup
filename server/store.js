@@ -28,7 +28,7 @@ const DEFAULT_SETTINGS = {
   announcementEn: "",
   /** Pop-up shown to visitors when they enter the storefront (Admin → Settings → Pop-up) */
   welcomePopup: {
-    enabled: true,
+    enabled: false,
     titleKm: "ក្លាយជា Reseller នៅ PORPOR TOPUP",
     titleEn: "Become a PORPOR TOPUP Reseller",
     bodyKm: "មានហាង ឬលក់ top-up ហ្គេម? ចូលរួមជាដៃគូជាមួយយើង ហើយទទួលបាន៖\n• **តម្លៃលក់ដុំ** ថោកជាងតម្លៃធម្មតា\n• កុម្ម៉ង់បាន **24/7** លើវេបសាយ ឬតាម **API** ដើម្បីភ្ជាប់ទៅហាង ឬ bot របស់អ្នក\n• ដឹកជូន **ស្វ័យប្រវត្តិ** ហើយបង់ប្រាក់តាម **KHQR** ឬ Wallet\n• តាមដានរាល់ order ពីគណនីរបស់អ្នក\nចុចប៊ូតុងខាងក្រោម ដើម្បីដាក់ពាក្យតាម Telegram។",

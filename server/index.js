@@ -1965,6 +1965,15 @@ app.post("/api/auth/logout", (req, res) => {
 
 async function checkoutCreateHandler(req, res, next) {
   try {
+    return await checkoutCreateHandlerInner(req, res, next);
+  } catch (e) {
+    console.error("[checkout] unexpected error:", e && e.stack ? e.stack : e);
+    if (!res.headersSent) res.status(500).json({ error: "checkout_error", detail: "internal_error" });
+  }
+}
+
+async function checkoutCreateHandlerInner(req, res, next) {
+  try {
   const body = req.body || {};
   const settings = getSettings();
   if (settings.maintenance) {
@@ -4725,6 +4734,15 @@ setInterval(() => { reconcilePendingPayments().catch((e) => console.error('[pay-
 setTimeout(() => { reconcilePendingPayments().catch(() => {}); }, 15 * 1000).unref?.();
 
 setTimeout(() => fulfillAwaitingStock(), 10 * 1000).unref?.();
+
+// Safety net: a stray rejected promise / exception in one request must be logged, not kill the whole server
+// (a killed server shows up for customers as "Checkout failed (network)").
+process.on("unhandledRejection", (reason) => {
+  console.error("[unhandledRejection]", reason && reason.stack ? reason.stack : reason);
+});
+process.on("uncaughtException", (err) => {
+  console.error("[uncaughtException]", err && err.stack ? err.stack : err);
+});
 
 app.listen(PORT, () => {
   console.log(`Porpor TOPUP on :${PORT}`);

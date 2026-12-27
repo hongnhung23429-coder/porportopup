@@ -82,11 +82,24 @@ async function checkedTikTokUrl(raw) {
   return url;
 }
 
+function buildSafeTikTokRequestUrl(url) {
+  const host = url.hostname.toLowerCase();
+  if (!TIKTOK_HOSTS.has(host)) throw new Error("blocked_tiktok_url");
+  const safe = new URL(`https://${host}`);
+  safe.pathname = url.pathname || "/";
+  safe.search = url.search || "";
+  safe.hash = "";
+  safe.username = "";
+  safe.password = "";
+  return safe.href;
+}
+
 async function fetchTikTok(rawUrl, options, maxHops = 6) {
   let current = rawUrl;
   for (let hop = 0; hop <= maxHops; hop++) {
     const url = await checkedTikTokUrl(current);
-    const response = await fetch(url.href, { ...options, redirect: "manual" });
+    const safeHref = buildSafeTikTokRequestUrl(url);
+    const response = await fetch(safeHref, { ...options, redirect: "manual" });
     const location = response.headers.get("location");
     if (!REDIRECT_STATUSES.has(response.status) || !location) {
       return { response, url };

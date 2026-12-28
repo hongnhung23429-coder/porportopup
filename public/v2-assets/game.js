@@ -296,6 +296,7 @@
         // Scanned-but-unpaid state: only when the backend reports it (o.scanned / o.qrScanned / status "scanned").
         if (o && (o.scanned || o.qrScanned || o.status === "scanned")) { document.querySelector("#qrModal .kq").hidden = true; document.getElementById("qrScanned").hidden = false; return; }
         if (!o || !o.status) return;
+        document.querySelector("#qrModal .kq").hidden = false; document.getElementById("qrScanned").hidden = true;
         var st = String(o.status).toLowerCase();
         if (st === "pending" || st === "scanned") return;
         if (st === "failed" || st === "cancelled" || st === "canceled" || st === "expired") {

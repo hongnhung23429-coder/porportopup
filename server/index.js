@@ -2640,7 +2640,7 @@ async function tryConfirmPayment(order, meta = {}) {
     }
     console.log("[pay-reconcile]", order.id, useDalo ? "dalo" : useAba ? "aba" : "rielpay", pay.status, pay.paid, pay.error || "", meta.source || "");
     // "QR scanned, not paid yet": only when the gateway itself reports an in-progress state (it must be in the status string).
-    if (!pay.paid && !pay.error && /scan|authori[sz]|in[_ -]?progress|verif|confirming/i.test(String(pay.status || "")) && !order.qrScanned) {
+    if (!pay.paid && !pay.error && /^(?:qr[_ -]?)?scanned$|^(?:authori[sz]ing|authori[sz]ed|in[_ -]?progress|verifying|confirming)$/i.test(String(pay.status || "").trim()) && !order.qrScanned) {
       try { order = updateOrder(order.id, { qrScanned: true, qrScannedAt: Date.now() }) || order; } catch (_) {}
     }
     // Same bar for ABA and RielPay: must be provider-paid, not simulation, no error

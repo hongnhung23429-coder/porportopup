@@ -53,6 +53,7 @@
     fetch("/api/wallet/topup/" + encodeURIComponent(orderId) + "/status", { credentials: "same-origin", cache: "no-store" })
       .then(function (r) { return r.json(); }).then(function (d) {
         if (d && !d.paid && (d.scanned || d.qrScanned || d.status === "scanned")) { document.querySelector("#wl-modal .kq").hidden = true; $("wlScanned").hidden = false; return; }
+        if (d && !d.paid) { document.querySelector("#wl-modal .kq").hidden = false; $("wlScanned").hidden = true; }
         if (d && d.paid) {
           stopPoll();
           if (d.balance != null) $("wl-bal").textContent = M(d.balance);

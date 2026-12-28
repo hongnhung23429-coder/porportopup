@@ -250,6 +250,8 @@
   }
 
   function showQr(d) {
+    try { clearInterval(S.timer); clearInterval(S.cd); } catch (e) {}
+
     var p = d.payment, m = document.getElementById("qrModal");
     S.checkoutId = (d.order && d.order.id) || "";
     document.getElementById("qrDesc").textContent = S.pack.name + " \u00b7 ID: " + S.userId + (S.zoneId ? " (" + S.zoneId + ")" : "");
@@ -293,7 +295,18 @@
         var o = r.data && r.data.order;
         // Scanned-but-unpaid state: only when the backend reports it (o.scanned / o.qrScanned / status "scanned").
         if (o && (o.scanned || o.qrScanned || o.status === "scanned")) { document.querySelector("#qrModal .kq").hidden = true; document.getElementById("qrScanned").hidden = false; return; }
-        if (o && o.status && o.status !== "pending") { clearInterval(S.timer); clearInterval(S.cd); setSt("Payment received", "ok"); setTimeout(function () { location.href = "/invoice/" + encodeURIComponent(S.checkoutId); }, 600); }
+        if (!o || !o.status) return;
+        var st = String(o.status).toLowerCase();
+        if (st === "pending" || st === "scanned") return;
+        if (st === "failed" || st === "cancelled" || st === "canceled" || st === "expired") {
+          clearInterval(S.timer); clearInterval(S.cd);
+          setSt(st === "expired" ? "QR expired" : "Payment failed", "bad");
+          return;
+        }
+        // paid / processing / delivered / completed / done / success
+        clearInterval(S.timer); clearInterval(S.cd);
+        setSt("Payment received", "ok");
+        setTimeout(function () { location.href = "/invoice/" + encodeURIComponent(S.checkoutId); }, 600);
       });
     }, 4000);
   }

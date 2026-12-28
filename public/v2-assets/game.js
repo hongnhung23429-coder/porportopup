@@ -91,7 +91,7 @@
       (hasServer() ? '<div class="field"><label>Server</label><select id="f-server" style="width:100%;padding:11px 14px;border-radius:12px;border:1.5px solid #cbd5e1;font:600 14px Lexend,"Kdam Thmor Pro",sans-serif"><option value="">Select server</option>' +
         g.servers.map(function (s) { var v = typeof s === "object" ? (s.id || s.value || s.name) : s, n = typeof s === "object" ? (s.name || s.label || v) : s; return '<option value="' + E(v) + '"' + (String(v) === S.server ? " selected" : "") + '>' + E(n) + '</option>'; }).join("") + '</select></div>' : "") +
       (S.game.noIdCheck ? '' : '<button class="btn-check" id="btnCheck" type="button">Check ID <svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>') + '</div>' +
-      rbxCard() + playerCard() + '<div class="id-msg ' + (S.checkOk ? "ok" : "warn") + '" id="idMsg"><span>ⓘ</span><span>' +
+      savedHtml() + rbxCard() + playerCard() + '<div class="id-msg ' + (S.checkOk ? "ok" : "warn") + '" id="idMsg"><span>ⓘ</span><span>' +
         E(S.checkOk ? ((S.check && S.check.nickname) || S.userId) : (S.checkMsg || "សូមបញ្ចូលព័ត៌មានគណនី រួចចុច Check ID")) + '</span></div>' + notesHtml() + '</div>' +
       '<div class="t-card"><div class="step-head"><span class="step-num">2</span><h2>Select Package</h2><span class="step-line"></span></div>' + packsHtml() + '</div>' +
       '</div>' +
@@ -115,6 +115,25 @@
   }
 
   function csrf() { if (S.csrf) return Promise.resolve(S.csrf); return api("/api/csrf").then(function (r) { S.csrf = (r.data && r.data.csrf) || ""; return S.csrf; }); }
+
+  // Remember accounts topped up on this device (localStorage, per game, last 5). Never sent to the server.
+  var SAVED_KEY = "porpor_ids_v1";
+  function savedAll() { try { var o = JSON.parse(localStorage.getItem(SAVED_KEY) || "{}"); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } }
+  function savedList() { var l = savedAll()[S.game && S.game.id]; return Array.isArray(l) ? l : []; }
+  function saveList(l) { try { var o = savedAll(); o[S.game.id] = l.slice(0, 5); localStorage.setItem(SAVED_KEY, JSON.stringify(o)); } catch (e) {} }
+  function rememberAccount() {
+    if (!S.game || !S.userId.trim()) return;
+    var e = { u: S.userId.trim(), z: S.zoneId.trim(), s: S.server || "", n: (S.check && S.check.nickname && String(S.check.nickname) !== S.userId.trim()) ? String(S.check.nickname) : "", t: Date.now() };
+    var l = savedList().filter(function (x) { return !(x.u === e.u && x.z === e.z && x.s === e.s); });
+    l.unshift(e); saveList(l);
+  }
+  function savedHtml() {
+    var l = savedList(); if (!l.length) return "";
+    return '<div class="saved-ids"><small>ដែលធ្លាប់ Top-up</small>' + l.map(function (x, i) {
+      var label = (x.n ? x.n + " · " : "") + x.u + (x.z ? " (" + x.z + ")" : "");
+      return '<span class="sv"><button type="button" data-sv="' + i + '">' + E(label) + '</button><button type="button" class="sv-x" data-svx="' + i + '" aria-label="Remove">\u00d7</button></span>';
+    }).join("") + '</div>';
+  }
 
   function checkId() {
     var pid = S.userId.trim();
@@ -224,9 +243,9 @@
         return render();
       }
       var p = d.payment || {};
-      if (p.method === "wallet" || p.paid === true) { var oid = d.orderId || d.id; if (oid) { location.href = "/invoice/" + encodeURIComponent(oid); return; } S.err = "Wallet paid"; return render(); }
+      if (p.method === "wallet" || p.paid === true) { var oid = d.orderId || d.id; if (oid) { rememberAccount(); location.href = "/invoice/" + encodeURIComponent(oid); return; } S.err = "Wallet paid"; return render(); }
       if (!p.qrImage && !p.qrString) { S.err = "Payment is not available right now. Please contact support."; return render(); }
-      render(); showQr(d);
+      rememberAccount(); render(); showQr(d);
     });
   }
 
@@ -289,6 +308,17 @@
     $("f-coupon").oninput = function (e) { S.coupon = e.target.value; };
     $("f-agree").onchange = function (e) { S.agreed = e.target.checked; S.err = ""; };
     if ($("btnCheck")) $("btnCheck").onclick = checkId;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-sv]"), function (b) {
+      b.onclick = function () {
+        var x = savedList()[Number(b.getAttribute("data-sv"))]; if (!x) return;
+        S.userId = x.u; S.zoneId = x.z || ""; S.server = x.s || ""; S.checkOk = false; S.check = null;
+        if (S.game.noIdCheck) return render();
+        checkId();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-svx]"), function (b) {
+      b.onclick = function () { var l = savedList(); l.splice(Number(b.getAttribute("data-svx")), 1); saveList(l); render(); };
+    });
     $("btnCoupon").onclick = applyCoupon;
     $("btnOrder").onclick = pay;
     root.querySelectorAll("[data-pack]").forEach(function (b) { b.onclick = function () {
@@ -311,7 +341,11 @@
     var games = (cat.data && cat.data.games) || [];
     S.game = games.filter(function (g) { return String(g.id) === gameId; })[0] || null;
     if (!S.game) S.err = cat.ok ? "Game not found." : "Cannot load games. Please try again.";
-    else document.title = S.game.name + " · PORPOR TOPUP";
+    else {
+      document.title = S.game.name + " · PORPOR TOPUP";
+      var sv = savedList()[0];
+      if (sv && !S.userId) { S.userId = sv.u; S.zoneId = sv.z || ""; S.server = sv.s || ""; }
+    }
     render();
     if (S.game && window.V2Guide) window.V2Guide.init(S.game);
   });

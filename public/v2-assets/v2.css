@@ -979,3 +979,10 @@ footer.foot .cols .f-follow{grid-column:auto}
 /* image protection: no drag / select / iOS long-press save menu (QR stays savable) */
 img:not(.qr-img){-webkit-user-drag:none;user-drag:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .qr-img{-webkit-touch-callout:default}
+
+/* remembered accounts (this device only) */
+.saved-ids{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0 2px}
+.saved-ids small{width:100%;font-size:12px;font-weight:700;color:#64748b}
+.saved-ids .sv{display:inline-flex;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:999px;overflow:hidden}
+.saved-ids .sv button{border:0;background:none;font:600 12.5px/1 inherit;font-family:inherit;color:#1e3a8a;padding:8px 10px;cursor:pointer;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.saved-ids .sv .sv-x{padding:8px 10px 8px 4px;color:#64748b;font-size:15px}

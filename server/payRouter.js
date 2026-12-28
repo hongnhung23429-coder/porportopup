@@ -48,7 +48,7 @@ export async function createWithFailover(amount, orderId, description = "", opts
   if (!all.length) {
     return {
       success: false,
-      error: "DALO_API_KEY missing — set Admin → ABA PayWay (Dalo) or Render DALO_API_KEY",
+      error: "DALO_API_KEY missing — set on Render Environment (or secrets vault)",
       tried: [],
       usedGateway: "",
     };

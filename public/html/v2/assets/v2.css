@@ -965,3 +965,13 @@ footer.foot .cols .f-follow{grid-column:auto}
 .kq-frame::after{width:24%;background:url(/payments/khqr-mark.png) center/88% no-repeat #fff;box-shadow:none;border-radius:50%}
 .kq-dl{color:#17b6d1;gap:10px;font-size:15px}
 .kq-dl svg{filter:none!important;box-shadow:none!important;background:none!important;width:26px;height:26px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9}
+
+/* khqr-scanned-20261228 — "QR code is scanned" sheet (sizes from the 375pt reference) */
+.kq-col .kq[hidden]{display:none!important}
+.kq-done{background:#fff;border-radius:20px 20px 0 0;text-align:center;padding:15px 20px calc(36px + env(safe-area-inset-bottom,0px));min-height:300px;box-sizing:border-box;width:100%}
+.kq-done[hidden]{display:none!important}
+.kq-grab{display:block;width:43px;height:4px;border-radius:4px;background:#d9d9dc;margin:0 auto}
+.kq-blob{width:137px;margin:34px auto 0}.kq-blob svg{width:100%;height:auto;display:block}
+.kq-done h3{margin:34px 0 0;font-size:19px;font-weight:400;color:#0b1b3a;letter-spacing:0}
+.kq-done p{margin:18px 0 0;font-size:13.5px;color:#0b1b3a}
+@media (min-width:600px){.kq-done{border-radius:20px}}

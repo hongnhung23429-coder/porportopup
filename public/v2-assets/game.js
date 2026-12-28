@@ -237,7 +237,7 @@
     document.getElementById("qrAmount").textContent = Number((d.order && d.order.total) || total()).toFixed(2);
     document.getElementById("qrRef").textContent = S.checkoutId ? "Order " + S.checkoutId : "";
     var box = document.getElementById("qrBox"), save = document.getElementById("qrSave");
-    box.style.opacity = ""; box.innerHTML = p.qrImage ? '<img class="qr-img" src="' + E(p.qrImage) + '" alt="KHQR">' : '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px">' + E(p.qrString) + '</pre>';
+    document.querySelector("#qrModal .kq").hidden = false; document.getElementById("qrScanned").hidden = true; box.style.opacity = ""; box.innerHTML = p.qrImage ? '<img class="qr-img" src="' + E(p.qrImage) + '" alt="KHQR">' : '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px">' + E(p.qrString) + '</pre>';
     if (p.qrImage && /^(data:image\/|https:\/\/)/.test(p.qrImage)) { save.href = p.qrImage; save.hidden = false; } else save.hidden = true;
     var dl = String(p.deeplink || ""), native = /^abamobilebank:\/\//i.test(dl) ? dl : (p.qrString ? "abamobilebank://ababank.com?type=payway&qrcode=" + encodeURIComponent(p.qrString) : "");
     var href = native || p.openAbaUrl || p.deeplink || p.payUrl || "";
@@ -272,6 +272,8 @@
       if (!S.checkoutId) return;
       api("/api/checkout/" + encodeURIComponent(S.checkoutId) + "/status").then(function (r) {
         var o = r.data && r.data.order;
+        // Scanned-but-unpaid state: only when the backend reports it (o.scanned / o.qrScanned / status "scanned").
+        if (o && (o.scanned || o.qrScanned || o.status === "scanned")) { document.querySelector("#qrModal .kq").hidden = true; document.getElementById("qrScanned").hidden = false; return; }
         if (o && o.status && o.status !== "pending") { clearInterval(S.timer); clearInterval(S.cd); setSt("Payment received", "ok"); setTimeout(function () { location.href = "/invoice/" + encodeURIComponent(S.checkoutId); }, 600); }
       });
     }, 4000);

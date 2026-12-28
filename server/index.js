@@ -292,8 +292,10 @@ function isManualDelivery(o) {
 }
 function publicOrder(o) {
   if (!o) return o;
+  const scanned = !!o.qrScanned && String(o.status || "").toLowerCase() === "pending";
   const manualDone = isManualDelivery(o) && ["paid", "queued", "processing"].includes(String(o.status || "").toLowerCase());
   return {
+    scanned,
     id: o.id,
     gameId: o.gameId,
     gameName: o.gameName,
@@ -1949,6 +1951,7 @@ app.get("/api/wallet/topup/:id/status", limit("paystatus", { limit: 30, windowMs
     ok: true,
     status: order.status,
     paid: order.status === "paid" || order.status === "completed",
+    scanned: !!order.qrScanned && String(order.status || "").toLowerCase() === "pending",
     balance: w.balance,
     orderId: order.id,
   });
@@ -2636,6 +2639,10 @@ async function tryConfirmPayment(order, meta = {}) {
         });
     }
     console.log("[pay-reconcile]", order.id, useDalo ? "dalo" : useAba ? "aba" : "rielpay", pay.status, pay.paid, pay.error || "", meta.source || "");
+    // "QR scanned, not paid yet": only when the gateway itself reports an in-progress state (it must be in the status string).
+    if (!pay.paid && !pay.error && /scan|authori[sz]|in[_ -]?progress|verif|confirming/i.test(String(pay.status || "")) && !order.qrScanned) {
+      try { order = updateOrder(order.id, { qrScanned: true, qrScannedAt: Date.now() }) || order; } catch (_) {}
+    }
     // Same bar for ABA and RielPay: must be provider-paid, not simulation, no error
     if (!(assertPaymentProviderPaid(pay) && pay.paid === true && !pay.simulation && !pay.error)) {
       return order;

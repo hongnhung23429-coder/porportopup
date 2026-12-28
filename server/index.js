@@ -866,7 +866,7 @@ app.get("/api/health", (_req, res) => {
     ok: true,
     name: "POR POR TOPUP",
     payment: daloPay.isReady(), // Dalo only
-    topup: khmerTopup.isTopupReady(),
+    topup: khmerTopup.isTopupReady() || foxTopup.isFoxReady() || anajakTopup.isAnajakReady() || bay2game.isBay2GameReady(),
   });
 });
 

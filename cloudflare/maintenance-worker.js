@@ -74,6 +74,8 @@ function branded() {
 }
 export default {
   async fetch(request) {
+    // Test switch: open https://www.porpor-topup.com/?__updating=1 to confirm the Worker + route are live (no deploy needed).
+    try { if (new URL(request.url).searchParams.get("__updating") === "1" && isPage(request)) return branded(); } catch (e) {}
     try {
       const res = await fetch(request);
       if (isPage(request) && DOWN.has(res.status)) return branded();

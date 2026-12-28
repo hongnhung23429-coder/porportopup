@@ -55,4 +55,5 @@ deploy causes ~1–2 min of 502. Hide it with a Worker:
 - [ ] Workers & Pages → Create → Worker → paste `cloudflare/maintenance-worker.js` → Deploy
 - [ ] Worker → Settings → Domains & Routes → add `porpor-topup.com/*` and `www.porpor-topup.com/*`
 - Only page navigations (GET, Accept: text/html) get the branded page; API/webhooks pass through untouched.
+- Test without deploying: open `https://www.porpor-topup.com/?__updating=1` (shows the branded page if the Worker route is live).
 - Preview/edit the page in `cloudflare/updating.html`, then re-paste it into the Worker (`PAGE` constant).

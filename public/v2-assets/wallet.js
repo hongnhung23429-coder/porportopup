@@ -56,7 +56,7 @@
           stopPoll();
           if (d.balance != null) $("wl-bal").textContent = M(d.balance);
           var st = $("wl-qst"); st.textContent = "បង់រួចហើយ · Paid"; st.className = "wl-qst ok";
-          msg("បញ្ចូលលុយជោគជ័យ", "ok"); loadWallet();
+          msg("បញ្ចូលលុយជោគជ័យ", "ok"); loadWallet(); setTimeout(closeModal, 900);
         }
       }).catch(function () {});
   }
@@ -73,8 +73,9 @@
       if (x.status === 401) { showLogin(); return; }
       if (!x.ok || !x.d.ok) return msg(x.d.detail || (x.d.error === "not_configured" ? "ប្រព័ន្ធបង់ប្រាក់មិនទាន់រួចរាល់" : "បរាជ័យ សូមព្យាយាមម្តងទៀត"), "err");
       var d = x.d; orderId = d.orderId; msg("");
-      $("wl-qamt").textContent = M(d.total != null ? d.total : amount);
-      var q = $("wl-qr"); if (d.qrImage) { q.src = d.qrImage; q.hidden = false; } else q.hidden = true;
+      $("wl-qamt").textContent = Number(d.total != null ? d.total : amount).toFixed(2);
+      var q = $("wl-qr"), sv = $("wl-save"); if (d.qrImage) { q.src = d.qrImage; q.hidden = false; } else q.hidden = true;
+      if (d.qrImage && /^(data:image\/|https:\/\/)/.test(d.qrImage)) { sv.href = d.qrImage; sv.hidden = false; } else sv.hidden = true;
       var st = $("wl-qst"); st.textContent = "រង់ចាំការបង់…"; st.className = "wl-qst";
       $("wl-modal").hidden = false; document.body.style.overflow = "hidden";
       poll = setInterval(checkStatus, 3000);

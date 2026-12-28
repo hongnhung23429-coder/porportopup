@@ -32,7 +32,10 @@
     // Sections like "Passes & Membership / Special Package / Double Diamonds / Diamonds": a supplier category is kept when it is
     // specific; generic or missing ones ("Packages", "Diamond"...) are sorted by what the package name says.
     var GENERIC = /^(|packages?|diamonds?|default|other|others|general|all)$/i;
+    var picked = {}; // headings the admin assigned to packs
     function smartCat(p) {
+      var own = String(p.section || "").trim();
+      if (own) { picked[own] = true; return own; }
       var raw = String(p.category || "").trim();
       if (raw && !GENERIC.test(raw)) return raw;
       var n = String(p.name || "").toLowerCase();
@@ -54,10 +57,11 @@
       var ta = TO.indexOf(String(a[0]).toLowerCase()), tb = TO.indexOf(String(b[0]).toLowerCase());
       if (ta >= 0 || tb >= 0) return ta >= 0 && tb >= 0 ? ta - tb : ta >= 0 ? -1 : 1;
       var ra = RANK[String(a[0]).toLowerCase()] || 0, rb = RANK[String(b[0]).toLowerCase()] || 0;
+      if (picked[a[0]] || picked[b[0]]) return picked[a[0]] && picked[b[0]] ? a[1] - b[1] : picked[a[0]] ? -1 : 1;
       return ra && rb ? ra - rb : ra ? -1 : rb ? 1 : a[1] - b[1];
     }).map(function (x) { return x[0]; });
     return order.map(function (k) {
-      var lk = String(k).toLowerCase(), title = TT[lk] || ((EMO[lk] ? EMO[lk] + " " : "") + String(k).toUpperCase());
+      var lk = String(k).toLowerCase(), title = TT[lk] || (picked[k] ? k : (EMO[lk] ? EMO[lk] + " " : "") + String(k).toUpperCase());
       return '<div class="cat-bar"><h3>' + E(title) + '</h3><span class="dash"></span><span class="cnt">' + groups[k].length + '</span></div><div class="pkg-grid">' +
         groups[k].map(function (p, i) {
           var out = p.inStock === false, sel = S.pack && String(S.pack.id) === String(p.id);
@@ -233,7 +237,7 @@
     document.getElementById("qrAmount").textContent = Number((d.order && d.order.total) || total()).toFixed(2);
     document.getElementById("qrRef").textContent = S.checkoutId ? "Order " + S.checkoutId : "";
     var box = document.getElementById("qrBox"), save = document.getElementById("qrSave");
-    box.innerHTML = p.qrImage ? '<img class="qr-img" src="' + E(p.qrImage) + '" alt="KHQR">' : '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px">' + E(p.qrString) + '</pre>';
+    box.style.opacity = ""; box.innerHTML = p.qrImage ? '<img class="qr-img" src="' + E(p.qrImage) + '" alt="KHQR">' : '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px">' + E(p.qrString) + '</pre>';
     if (p.qrImage && /^(data:image\/|https:\/\/)/.test(p.qrImage)) { save.href = p.qrImage; save.hidden = false; } else save.hidden = true;
     var dl = String(p.deeplink || ""), native = /^abamobilebank:\/\//i.test(dl) ? dl : (p.qrString ? "abamobilebank://ababank.com?type=payway&qrcode=" + encodeURIComponent(p.qrString) : "");
     var href = native || p.openAbaUrl || p.deeplink || p.payUrl || "";
@@ -260,7 +264,7 @@
       var tick = function () {
         var s = Math.max(0, Math.round((exp - Date.now()) / 1000));
         left.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-        if (!s) { clearInterval(S.cd); tm.classList.add("exp"); tm.textContent = "QR expired \u2014 close and try again"; setSt("QR expired", "bad"); }
+        if (!s) { clearInterval(S.cd); tm.classList.add("exp"); setSt("QR expired", "bad"); box.style.opacity = ".25"; }
       };
       tick(); S.cd = setInterval(tick, 1000);
     } else tm.hidden = true;
@@ -272,6 +276,7 @@
       });
     }, 4000);
   }
+  document.getElementById("qrModal").addEventListener("click", function (e) { if (e.target === this) document.getElementById("closeQr").click(); });
   document.getElementById("closeQr").onclick = function () { clearInterval(S.timer); clearInterval(S.cd); document.getElementById("qrModal").hidden = true; };
 
   function bind() {

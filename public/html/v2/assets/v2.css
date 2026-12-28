@@ -941,3 +941,22 @@ footer.foot .cols .f-follow{grid-column:auto}
 #popularGrid .game:nth-child(2) .pop-rank{background:linear-gradient(135deg,#e5e7eb,#94a3b8);color:#1e293b}
 #popularGrid .game:nth-child(3) .pop-rank{background:linear-gradient(135deg,#fdba74,#c2763a);color:#431407}
 @media(max-width:560px){#popularGrid{padding:10px;border-radius:18px}}
+
+/* khqr-match-20261228 — same layout as the reference sheet; only: KHQR header, merchant, amount USD, QR, Scan to Pay, or, Download QR, note */
+.kq-desc,.kq-timer,.kq-status,.kq-ref{display:none!important}
+.kq-or{display:block!important;color:#6b778c;font-size:13px;margin:10px 0 8px}
+.kq-note{display:block!important;color:#6b778c;font-size:12px;line-height:1.5;margin:12px auto 6px;max-width:230px}
+.kq-head{position:relative;min-height:64px;height:64px;padding:14px 0 0;box-sizing:border-box}
+.kq-wm{height:17px}
+.kq-col .kq::after{top:64px;border-top-width:22px;border-left-width:22px}
+.kq-x{position:absolute;left:50%;right:auto;top:0;transform:translateX(-50%);width:88px;height:30px;border-radius:0;background:none;border:0;padding:0;font-size:0}
+.kq-x svg,.kq-x .ic{display:none!important}
+.kq-x::before{content:"";position:absolute;left:50%;top:9px;width:43px;height:4px;margin-left:-21.5px;border-radius:4px;background:rgba(255,255,255,.5)}
+.kq-body{padding:24px max(26px,calc((100% - 195px)/2)) 14px;text-align:left}
+.kq-merchant{font-size:11px;font-weight:500;color:#0b1b3a}
+.kq-amt{display:flex;align-items:baseline;gap:9px;margin:12px 0 4px}
+.kq-amt small{display:none}.kq-amt span{font-size:23px;font-weight:800;line-height:1.2;color:#0b1b3a}.kq-amt em{font-style:normal;font-size:10px;font-weight:500;color:#0b1b3a}
+.kq-qrwrap{padding:4px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.kq-frame{width:195px;max-width:62vw;margin:8px auto 0}
+.kq-scan{font-size:13.5px;margin-top:13px}
+.kq-dl{font-size:14.5px;color:#2fb4c3;margin:0 auto}

@@ -237,7 +237,7 @@
     document.getElementById("qrAmount").textContent = Number((d.order && d.order.total) || total()).toFixed(2);
     document.getElementById("qrRef").textContent = S.checkoutId ? "Order " + S.checkoutId : "";
     var box = document.getElementById("qrBox"), save = document.getElementById("qrSave");
-    box.innerHTML = p.qrImage ? '<img class="qr-img" src="' + E(p.qrImage) + '" alt="KHQR">' : '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px">' + E(p.qrString) + '</pre>';
+    box.style.opacity = ""; box.innerHTML = p.qrImage ? '<img class="qr-img" src="' + E(p.qrImage) + '" alt="KHQR">' : '<pre style="white-space:pre-wrap;word-break:break-all;font-size:11px">' + E(p.qrString) + '</pre>';
     if (p.qrImage && /^(data:image\/|https:\/\/)/.test(p.qrImage)) { save.href = p.qrImage; save.hidden = false; } else save.hidden = true;
     var dl = String(p.deeplink || ""), native = /^abamobilebank:\/\//i.test(dl) ? dl : (p.qrString ? "abamobilebank://ababank.com?type=payway&qrcode=" + encodeURIComponent(p.qrString) : "");
     var href = native || p.openAbaUrl || p.deeplink || p.payUrl || "";
@@ -264,7 +264,7 @@
       var tick = function () {
         var s = Math.max(0, Math.round((exp - Date.now()) / 1000));
         left.textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
-        if (!s) { clearInterval(S.cd); tm.classList.add("exp"); tm.textContent = "QR expired \u2014 close and try again"; setSt("QR expired", "bad"); }
+        if (!s) { clearInterval(S.cd); tm.classList.add("exp"); setSt("QR expired", "bad"); box.style.opacity = ".25"; }
       };
       tick(); S.cd = setInterval(tick, 1000);
     } else tm.hidden = true;
@@ -276,6 +276,7 @@
       });
     }, 4000);
   }
+  document.getElementById("qrModal").addEventListener("click", function (e) { if (e.target === this) document.getElementById("closeQr").click(); });
   document.getElementById("closeQr").onclick = function () { clearInterval(S.timer); clearInterval(S.cd); document.getElementById("qrModal").hidden = true; };
 
   function bind() {

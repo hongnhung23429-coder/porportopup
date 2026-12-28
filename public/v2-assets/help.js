@@ -5,6 +5,11 @@
     chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>',
     tg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.5 4.3L2.9 11.5c-1.3.5-1.2 1.2-.2 1.5l4.7 1.5 1.8 5.6c.2.6.1.8.7.8.5 0 .7-.2 1-.5l2.3-2.2 4.8 3.5c.9.5 1.5.2 1.7-.8l3.2-15c.3-1.3-.5-1.9-1.4-1.6z"/></svg>',
     box: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5 9 5 9-5zM3 8v8l9 5 9-5V8M12 13v8"/></svg>',
+    cart: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.4"/><circle cx="18" cy="20" r="1.4"/><path d="M2 3h3l2.4 11.2a1 1 0 001 .8h9.2a1 1 0 001-.8L20 7H6"/></svg>',
+    card: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="5" width="19" height="14" rx="3"/><path d="M2.5 10h19M6.5 15h4"/></svg>',
+    bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></svg>',
+    user: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0116 0"/></svg>',
+    all: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>',
     chev: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
   };
   var T = {
@@ -61,7 +66,7 @@
   };
   var lang = "km";
   try { lang = localStorage.getItem("v2lang") === "en" ? "en" : "km"; } catch (e) {}
-  var q = "";
+  var q = "", cat = -1, GI = ["cart", "card", "bolt", "user"], ALL = { km: "ទាំងអស់", en: "All" };
 
   function tgHref() { var a = document.querySelector('footer a[href*="t.me/"]'); return (a && a.href) || "https://t.me/kairozen_support"; }
   function openChat() { var l = document.querySelector('[data-support-contact="livechat"]'); if (l) l.click(); else window.dispatchEvent(new Event("pp-open-livechat")); }
@@ -80,14 +85,18 @@
     document.querySelectorAll("#hp-lang button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-l") === lang); });
     document.getElementById("hp-contact").innerHTML = d.c.map(function (c, i) {
       var inner = '<i>' + I[c[0]] + '</i><b>' + E(c[1]) + '</b><span>' + E(c[2]) + '</span>';
-      return i === 0 ? '<button type="button" class="hp-c" data-act="chat">' + inner + '</button>'
-        : '<a class="hp-c" href="' + (i === 1 ? E(tgHref()) + '" target="_blank" rel="noopener' : '/html/v2/orders.html') + '">' + inner + '</a>';
+      return i === 0 ? '<button type="button" class="hp-c c0" data-act="chat">' + inner + '</button>'
+        : '<a class="hp-c c' + i + '" href="' + (i === 1 ? E(tgHref()) + '" target="_blank" rel="noopener' : '/html/v2/orders.html') + '">' + inner + '</a>';
     }).join("");
     document.getElementById("hp-steps-t").textContent = d.stepsT;
     document.getElementById("hp-steps").innerHTML = d.steps.map(function (s) { return "<li><b>" + E(s[0]) + "</b><span>" + E(s[1]) + "</span></li>"; }).join("");
     document.getElementById("hp-faq-t").textContent = d.faqT;
+    document.getElementById("hp-cats").innerHTML = '<button type="button" class="hp-cat' + (cat < 0 ? " on" : "") + '" data-cat="-1"><i>' + I.all + "</i>" + E(ALL[lang]) + "</button>" + d.g.map(function (g, gi) {
+      return '<button type="button" class="hp-cat' + (cat === gi ? " on" : "") + '" data-cat="' + gi + '"><i>' + I[GI[gi] || "all"] + "</i>" + E(g[0]) + "</button>";
+    }).join("");
     var low = q.toLowerCase(), shown = 0;
     document.getElementById("hp-faq").innerHTML = d.g.map(function (g, gi) {
+      if (cat >= 0 && cat !== gi) return "";
       var items = g[1].filter(function (x) { return !low || (x[0] + " " + x[1]).toLowerCase().indexOf(low) >= 0; });
       if (!items.length) return "";
       shown += items.length;
@@ -101,6 +110,7 @@
   }
 
   document.addEventListener("click", function (e) {
+    var ct = e.target.closest(".hp-cat"); if (ct) { cat = parseInt(ct.getAttribute("data-cat"), 10); render(); return; }
     var a = e.target.closest("[data-act=chat]"); if (a) { openChat(); return; }
     var b = e.target.closest(".hp-item button");
     if (b) { var it = b.parentNode, o = it.classList.toggle("open"); b.setAttribute("aria-expanded", o ? "true" : "false"); }

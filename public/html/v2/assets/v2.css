@@ -975,3 +975,7 @@ footer.foot .cols .f-follow{grid-column:auto}
 .kq-done h3{margin:34px 0 0;font-size:19px;font-weight:400;color:#0b1b3a;letter-spacing:0}
 .kq-done p{margin:18px 0 0;font-size:13.5px;color:#0b1b3a}
 @media (min-width:600px){.kq-done{border-radius:20px}}
+
+/* image protection: no drag / select / iOS long-press save menu (QR stays savable) */
+img:not(.qr-img){-webkit-user-drag:none;user-drag:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.qr-img{-webkit-touch-callout:default}

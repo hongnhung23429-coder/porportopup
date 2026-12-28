@@ -335,3 +335,13 @@
     document.head.appendChild(s);
   } catch (e) {}
 })();
+
+/* Image protection (deterrent only): no right-click save, drag-out or long-press save menu on storefront images.
+   QR codes stay savable. It cannot stop screenshots or dev tools. */
+(function () {
+  var ok = function (t) { return !(t && t.closest && t.closest(".qr-img, .kq-frame, .kq-dl, input, textarea")); };
+  var isImg = function (t) { return t && t.closest && t.closest("img, picture, svg image"); };
+  ["contextmenu", "dragstart"].forEach(function (ev) {
+    document.addEventListener(ev, function (e) { if (isImg(e.target) && ok(e.target)) e.preventDefault(); }, true);
+  });
+})();

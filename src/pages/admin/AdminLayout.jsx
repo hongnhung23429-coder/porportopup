@@ -25,6 +25,7 @@ export default function AdminLayout({ adminPath = "pp-console" }) {
     { g: "ប្រព័ន្ធ", to: `${base}/settings`, icon: "settings", km: "ការកំណត់", en: "Settings", tab: "Settings" },
     // secondary — mobile "More" menu
     { to: `${base}/special-items`, icon: "star", km: "កញ្ចប់ពិសេស", en: "Special packs", more: true },
+    { to: base + "/limited-deals", icon: "star", km: "ប្រូម៉ូសិនមានកំណត់", en: "Limited Drop", more: true },
     { to: `${base}/tiktok-khmer`, icon: "services", km: "TikTok Khmer", en: "TikTok packs", more: true },
     { to: `${base}/prices`, icon: "orders", km: "តាមដានតម្លៃ", en: "Prices", more: true },
     { to: `${base}/customers`, icon: "dashboard", km: "អតិថិជន · Wallet", en: "Customers", more: true },

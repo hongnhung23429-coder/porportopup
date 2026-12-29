@@ -57,6 +57,9 @@ import * as robloxLookup from "./robloxLookup.js";
 import * as robloxPayout from "./robloxPayout.js";
 import * as tiktokLookup from "./tiktokLookup.js";
 import * as catalog from "./catalog.js";
+import { readDeals, expireDealReservations } from "./store.js";
+import { checkDeal, DealError } from "./limitedDeals.js";
+import { registerLimitedDealRoutes, dealCheckoutKey } from "./limitedDealRoutes.js";
 import { isGiftCodeProduct, localCatalog, DEFAULT_LOCAL_PRODUCTS, cleanBanners, isHiddenLocal } from "./localProducts.js";
 import {
   clientIp,
@@ -292,10 +295,17 @@ function isManualDelivery(o) {
 function publicOrder(o) {
   if (!o) return o;
   const scanned = !!o.qrScanned && String(o.status || "").toLowerCase() === "pending";
-  const manualDone = isManualDelivery(o) && ["paid", "queued", "processing"].includes(String(o.status || "").toLowerCase());
+  const manualDone = o.dealState !== "review" && isManualDelivery(o) && ["paid", "queued", "processing"].includes(String(o.status || "").toLowerCase());
   return {
     scanned,
     id: o.id,
+    ...(o.dealId ? {
+      dealId: o.dealId,
+      dealTitle: o.dealTitle || "",
+      dealOriginalPrice: o.dealOriginalPrice,
+      dealState: o.dealState,
+      dealReservedUntil: o.dealReservedUntil,
+    } : {}),
     gameId: o.gameId,
     gameName: o.gameName,
     packName: o.packName,
@@ -307,7 +317,7 @@ function publicOrder(o) {
     server: o.server,
     nickname: o.nickname,
     method: o.method,
-    status: manualDone ? "delivered" : o.status,
+    status: o.dealState === "review" ? "review" : manualDone ? "delivered" : o.status,
     createdAt: o.createdAt,
     paidAt: o.paidAt || null,
     providerPaid: !!o.providerPaid,
@@ -395,6 +405,13 @@ function fulfillAwaitingStock(packId) {
 }
 
 async function fulfillTopup(order) {
+  if (order?.dealId) {
+    const current = getOrder(order.id) || order;
+    if (current.dealState !== "sold") {
+      console.warn("[limited-drop] fulfillment blocked", current.id, current.dealState);
+      return current;
+    }
+  }
   const dt = order.deliveryType || "topup";
 
   // Robux Send / Live Chat — queue for admin; try Robux group auto-payout when enabled
@@ -1178,6 +1195,8 @@ app.get("/api/search-games", async (req, res) => {
   }
 });
 
+registerLimitedDealRoutes(app, { adminAuth, catalog, auditLog, orderOwnedBy });
+
 app.get("/api/catalog", async (req, res) => {
   try {
     const settings = getSettings();
@@ -1944,6 +1963,8 @@ async function checkoutCreateHandler(req, res, next) {
 }
 
 async function checkoutCreateHandlerInner(req, res, next) {
+  let dealOrderId = "";
+  let dealWalletDebited = false;
   try {
   const body = req.body || {};
   const settings = getSettings();
@@ -1960,12 +1981,38 @@ async function checkoutCreateHandlerInner(req, res, next) {
     return res.status(400).json({ error: "invalid" });
   }
 
+  const wantsDeal = body.dealId !== undefined && body.dealId !== null && body.dealId !== "";
+  if (wantsDeal && (typeof body.dealId !== "string" || body.dealId.length > 80)) throw new DealError("deal_invalid", "", 400);
+  const dealId = wantsDeal ? body.dealId : "";
+  const dealKey = dealId ? dealCheckoutKey(req, String(body.idempotencyKey || "").trim().slice(0, 160)) : "";
+  if (dealId) {
+    expireDealReservations();
+    if (dealKey) {
+      const prev = listOrders().find((o) => o.dealId === dealId && o.dealCheckoutKey === dealKey && o.dealState === "reserved" && o.status === "pending" && o.qrImage);
+      if (prev && orderOwnedBy(req, prev) && String(prev.gameId) === String(body.gameId) && String(prev.packId) === String(body.packId)) {
+        return res.json({
+          order: publicOrder(prev),
+          payment: {
+            transactionId: prev.transactionId,
+            qrImage: prev.qrImage,
+            qrString: prev.qrString || prev.qr_string || "",
+            payUrl: prev.payUrl || "",
+            deeplink: prev.openAbaUrl || prev.deeplink || prev.payUrl || "",
+            openAbaUrl: prev.openAbaUrl || "",
+            expiresAt: prev.expiresAt,
+            keySource: prev.paymentKeySource || "",
+          },
+        });
+      }
+    }
+  }
+
   // Idempotency: same key within ~15 min returns the same still-pending order/QR
   const idemRaw = String(body.idempotencyKey || "").trim().slice(0, 160);
   if (idemRaw) {
     const hit = checkoutIdem.get(`${clientIp(req)}:${idemRaw}`);
     const prev = hit ? getOrder(hit.orderId) : null;
-    if (prev && prev.status === "pending" && prev.qrImage) {
+    if (!dealId && prev && !prev.dealId && prev.status === "pending" && prev.qrImage) {
       return res.json({
         order: publicOrder(prev),
         payment: {
@@ -2042,12 +2089,29 @@ async function checkoutCreateHandlerInner(req, res, next) {
     return res.status(400).json({ error: "need_server" });
   }
 
-  const qty = Math.min(10, Math.max(1, Math.floor(Number(body.qty)) || 1));
+  let qty = Math.min(10, Math.max(1, Math.floor(Number(body.qty)) || 1));
+  let deal = null;
+  if (dealId) {
+    qty = body.qty === undefined ? 1 : Number(body.qty);
+    if (!Number.isInteger(qty) || qty < 1 || qty > 10 || (body.qty !== undefined && body.qty !== null && (typeof body.qty === "boolean" || body.qty === ""))) {
+      throw new DealError("deal_invalid_qty", "", 400);
+    }
+    expireDealReservations();
+    const data = readDeals();
+    deal = checkDeal({ limitedDrop: data.config }, data.deals.find((d) => d.id === dealId), {
+      gameId: String(body.gameId), packId: String(body.packId), qty,
+    });
+    if (found.pack.inStock === false) throw new DealError("deal_out_of_stock");
+    if (String(body.coupon || "").trim()) throw new DealError("deal_coupon", "", 400);
+    if (body.expectedDealPrice !== undefined && Number(body.expectedDealPrice) !== deal.dealPrice) {
+      throw new DealError("deal_price_changed");
+    }
+  }
   // Reseller fixed price (USD) when logged-in TG user is in reseller list
   const tgUser = tg.readTgSession(req.cookies?.porpor_tg);
   const isRes = catalog.isResellerUser(settings, tgUser);
   const fixedRp = isRes ? catalog.resellerFixedPrice(settings, found.pack.id, found.game.id) : null;
-  const unitPrice = fixedRp != null ? fixedRp : Number(found.pack.price);
+  const unitPrice = deal ? deal.dealPrice : fixedRp != null ? fixedRp : Number(found.pack.price);
   const unitCost = Number(found.pack.cost) || 0;
   const subtotal = round2(unitPrice * qty);
   const cp = calcCoupon(settings, body.coupon, subtotal);
@@ -2083,6 +2147,12 @@ async function checkoutCreateHandlerInner(req, res, next) {
       return null;
     })(),
     method: "khqr",
+    ...(deal ? {
+      dealId: deal.id,
+      dealTitle: deal.title,
+      dealPrice: deal.dealPrice,
+      dealOriginalPrice: Number(found.pack.price),
+    } : {}),
     coupon: cp.code,
     ktPackageId: giftCode ? null : Number(found.pack.id) || null,
     dinoGame: null,
@@ -2121,6 +2191,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
     giftCode: null,
     status: "pending",
     visitorId: ensureVisitorId(req, res),
+    ...(deal ? { dealCheckoutKey: dealCheckoutKey(req, idemRaw) } : {}),
     tgUserId: (tg.readTgSession(req.cookies?.porpor_tg) || {}).id ? String(tg.readTgSession(req.cookies?.porpor_tg).id) : undefined,
     clientIp: clientIp(req),
     userAgent: clientUa(req),
@@ -2128,6 +2199,8 @@ async function checkoutCreateHandlerInner(req, res, next) {
     source: req._resellerApi ? "reseller_api" : undefined,
     createdAt: Date.now(),
   });
+
+  if (order.dealId) dealOrderId = order.id;
 
   const kaiRoute = tg.isKaiRouteOrder({
     gameId: order.gameId,
@@ -2183,6 +2256,15 @@ async function checkoutCreateHandlerInner(req, res, next) {
     gidLower === "tiktok_khmer" ||
     gidLower === "tiktokkhmer";
 
+  // TikTok lookup above may have taken time. Recheck before taking payment.
+  if (order.dealId) {
+    expireDealReservations();
+    order = getOrder(order.id) || order;
+    if (order.dealState !== "reserved") {
+      return res.status(409).json({ error: "deal_expired", message: "This deal reservation has expired. Please try again." });
+    }
+  }
+
   // Pay with customer wallet (Telegram login required)
   if (String(body.payMethod || body.paymentMethod || "").toLowerCase() === "wallet") {
     const tgUser = tg.readTgSession(req.cookies?.porpor_tg);
@@ -2202,6 +2284,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
         detail: deb.error === "insufficient" ? "Wallet balance too low" : "Wallet payment failed",
       });
     }
+    if (order.dealId) dealWalletDebited = true;
     let paid = updateOrder(order.id, {
       status: "paid",
       paidAt: Date.now(),
@@ -2281,6 +2364,23 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (!Number.isFinite(expMs) || expMs < minExpiryMs) {
     expiresAt = new Date(minExpiryMs).toISOString();
   }
+  if (order.dealId) {
+    expireDealReservations();
+    const current = getOrder(order.id);
+    if (!current || current.dealState !== "reserved") {
+      // Keep the transaction id so a late payment can still be reconciled.
+      if (current) updateOrder(current.id, {
+        transactionId: qr.transaction_id,
+        payCurrency: qr.currency || "USD",
+        payAmount: qr.charged_amount != null ? qr.charged_amount : current.total,
+        paymentKeySource: chosenKeySource,
+        paymentGateway: "rielpay",
+      });
+      return res.status(409).json({ error: "deal_expired", message: "This deal reservation has expired. Please try again." });
+    }
+    expiresAt = new Date(current.dealReservedUntil).toISOString();
+  }
+
   const openAba = qr.open_aba_url || "";
   const keySrc = (qr && qr.keySource) || "auto";
   const pendingManual = false;
@@ -2350,6 +2450,18 @@ async function checkoutCreateHandlerInner(req, res, next) {
     },
   });
   } catch (e) {
+    if (dealOrderId) {
+      try {
+        const o = getOrder(dealOrderId);
+        // Once a wallet has been debited, leave the order for reconciliation.
+        if (o && o.dealState === "reserved" && !o.providerPaid && !o.walletPaid && !dealWalletDebited) {
+          updateOrder(o.id, { status: "failed", note: "Limited Drop checkout failed" });
+        }
+      } catch (releaseError) {
+        console.error("[limited-drop] release", releaseError?.message || releaseError);
+      }
+    }
+    if (e instanceof DealError) return res.status(e.status).json({ error: e.code, message: e.message });
     console.error("[checkout] unexpected:", e && e.stack ? e.stack : e);
     if (!res.headersSent) res.status(500).json({ error: "server_error" });
   }
@@ -2538,7 +2650,7 @@ async function tryConfirmPayment(order, meta = {}) {
   if (!order || !order.id) return order;
   if (_payConfirmLock.has(order.id)) return order;
   const st0 = order.status;
-  if (!(st0 === "pending" || (st0 === "failed" && !order.providerPaid))) return order;
+  if (!(st0 === "pending" || (st0 === "failed" && !order.providerPaid) || (order.dealId && ["expired", "cancelled"].includes(st0) && !order.providerPaid))) return order;
   if (!order.transactionId) return order;
 
   // Admin-Settings rotation slot (non-TikTok): NEVER auto-mark paid.
@@ -2620,7 +2732,7 @@ async function tryConfirmPayment(order, meta = {}) {
     }
     const fresh = getOrder(order.id);
     if (!fresh) return order;
-    if (!(fresh.status === "pending" || (fresh.status === "failed" && !fresh.providerPaid))) {
+    if (!(fresh.status === "pending" || (fresh.status === "failed" && !fresh.providerPaid) || (fresh.dealId && ["expired", "cancelled"].includes(fresh.status) && !fresh.providerPaid))) {
       return fresh;
     }
 
@@ -2676,6 +2788,11 @@ async function tryConfirmPayment(order, meta = {}) {
       } catch (e) {
         console.warn("[wallet] credit err", e.message);
       }
+    }
+    if (updated?.dealState === "review") {
+      auditLog("limited_drop_late_payment", { orderId: updated.id, dealId: updated.dealId, total: updated.total });
+      tg.notifyChannel("<b>⚠️ Limited Drop — manual review needed</b>\nOrder: " + String(updated.id) + "\nLate payment received; deal stock unavailable. Refund or contact the customer.").catch(() => {});
+      return updated;
     }
     auditLog("payment_ok", {
       orderId: updated.id,
@@ -2741,7 +2858,7 @@ async function reconcilePendingPayments() {
   // pending up to 48h (user paid, left page, admin delayed)
   const pending = all.filter((o) => {
     if (!o || !o.transactionId) return false;
-    if (!(o.status === "pending" || (o.status === "failed" && !o.providerPaid))) return false;
+    if (!(o.status === "pending" || (o.status === "failed" && !o.providerPaid) || (o.dealId && ["expired", "cancelled"].includes(o.status) && !o.providerPaid))) return false;
     const age = now - (Number(o.createdAt) || 0);
     return age >= 0 && age < 48 * 60 * 60 * 1000;
   });
@@ -2800,6 +2917,10 @@ app.get("/api/checkout/:id/status", limit("paystatus", { limit: 30, windowMs: 60
   let order = getOrder(req.params.id);
   if (!order || !orderOwnedBy(req, order)) return res.status(404).json({ error: "not_found" });
 
+  if (order.dealId) {
+    expireDealReservations();
+    order = getOrder(order.id) || order;
+  }
   if (order.status === "failed" && (order.providerPaid || order.paidAt)) {
     order = updateOrder(order.id, {
       status: "paid",
@@ -3448,6 +3569,15 @@ app.get("/api/admin/orders/:id", adminAuth, (req, res) => {
 });
 
 app.patch("/api/admin/orders/:id", adminAuth, async (req, res) => {
+  const beforeDeal = getOrder(req.params.id);
+  if (beforeDeal?.dealId) {
+    expireDealReservations();
+    const current = getOrder(req.params.id);
+    const requested = String(req.body?.status || "").toLowerCase();
+    if (current.dealState === "review" && (req.body?.fulfill || ["paid", "queued", "processing", "delivered", "done"].includes(requested))) {
+      return res.status(409).json({ error: "deal_review", message: "This late Limited Drop payment needs a refund. The order was not fulfilled." });
+    }
+  }
   const patch = {};
   const stIn = req.body?.status;
   if (stIn !== undefined) {
@@ -3468,6 +3598,9 @@ app.patch("/api/admin/orders/:id", adminAuth, async (req, res) => {
   }
   let o = updateOrder(req.params.id, patch);
   if (!o) return res.status(404).json({ error: "not_found" });
+  if (o.dealState === "review" && beforeDeal?.dealState !== "review" && req.body?.fulfill) {
+    return res.status(409).json({ error: "deal_review", message: o.note });
+  }
   if (req.body?.fulfill) {
     o = await fulfillTopup(o);
   }
@@ -3511,6 +3644,7 @@ app.post("/api/admin/orders/recheck-pending", adminAuth, async (req, res) => {
 /** Admin: force mark paid (when ABA paid but API check fails) then fulfill. */
 app.post("/api/admin/orders/:id/force-paid", adminAuth, async (req, res) => {
   let o = getOrder(req.params.id);
+  if (o?.dealState === "review") return res.status(409).json({ error: "deal_review", message: o.note });
   if (!o) return res.status(404).json({ error: "not_found" });
   if (o.status === "delivered" || o.status === "done") {
     return res.json({ ok: true, order: o, skipped: "already_done" });
@@ -3521,6 +3655,7 @@ app.post("/api/admin/orders/:id/force-paid", adminAuth, async (req, res) => {
     providerPaid: true,
     note: ((o.note || "") + " | admin force-paid").trim(),
   });
+  if (o.dealState === "review") return res.status(409).json({ error: "deal_review", message: o.note });
   auditLog("payment_force", { orderId: o.id, ip: clientIp(req), admin: true });
   try { tg.notifyOrder("paid", o).catch(() => {}); } catch {}
   o = await fulfillTopup(o);
@@ -4775,6 +4910,9 @@ app.post("/api/robux/complete", express.json(), (req, res) => {
 
 
 /* Safety net: every minute (and shortly after boot) deliver any order still waiting for stock */
+setInterval(() => {
+  try { expireDealReservations(); } catch (e) { console.error("[limited-drop] expiry", e?.message || e); }
+}, 15 * 1000).unref?.();
 setInterval(() => fulfillAwaitingStock(), 60 * 1000).unref?.();
 setInterval(() => { reconcilePendingPayments().catch((e) => console.error('[pay-reconcile]', e)); }, 25 * 1000).unref?.();
 setTimeout(() => { reconcilePendingPayments().catch(() => {}); }, 15 * 1000).unref?.();

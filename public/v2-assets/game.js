@@ -17,8 +17,39 @@
   var hasZone = function () { return !!(S.game && (S.game.hasZone || S.game.needsZone)); };
   var hasServer = function () { return !!(S.game && Array.isArray(S.game.servers) && S.game.servers.length); };
   var MAXQ = 10;
-  var subtotal = function () { return S.pack ? Number(S.pack.price) * S.qty : 0; };
-  var total = function () { return Math.max(0, subtotal() - S.discount); };
+  var dealId = new URLSearchParams(location.search).get("deal") || "";
+  var deal = null, dealError = "", dealOffset = 0, dealReservationMinutes = 15;
+  function dealNow() { return Date.now() + dealOffset; }
+  function dealClosed() {
+    if (!dealId) return false;
+    return !deal || !!dealError || Date.parse(deal.endsAt) <= dealNow();
+  }
+  function maxQty() {
+    if (!dealId) return MAXQ;
+    if (!deal) return 1;
+    return Math.max(1, Math.min(MAXQ, deal.left, deal.perCustomerLimit > 0 ? deal.perCustomerLimit : MAXQ));
+  }
+  function dealRemaining() {
+    if (!deal) return "00:00:00";
+    var seconds = Math.max(0, Math.ceil((Date.parse(deal.endsAt) - dealNow()) / 1000));
+    var days = Math.floor(seconds / 86400);
+    function p(n) { return String(n).padStart(2, "0"); }
+    return (days ? days + "d " : "") + p(Math.floor(seconds % 86400 / 3600)) + ":" + p(Math.floor(seconds % 3600 / 60)) + ":" + p(seconds % 60);
+  }
+  function unitPrice() { return dealId ? (deal ? Number(deal.dealPrice) : 0) : (S.pack ? Number(S.pack.price) : 0); }
+  var subtotal = function () { return S.pack ? unitPrice() * S.qty : 0; };
+  var total = function () { return Math.max(0, subtotal() - (dealId ? 0 : S.discount)); };
+
+  function dealNotice() {
+    if (!dealId) return "";
+    var regular = '<a href="/game/' + encodeURIComponent(gameId) + '">Buy at regular price instead</a>';
+    var msg = dealError || (dealClosed() ? "This deal has ended." : "");
+    if (msg) return '<div class="ld-checkout" role="status"><strong>Limited Drop</strong><p>' + E(msg) + '</p>' + regular + '</div>';
+    return '<div class="ld-checkout"><strong>⚡ Limited Drop · ' + E(deal.title) + '</strong>' +
+      '<p><b>' + M(deal.dealPrice) + '</b> ' + (deal.originalPrice > deal.dealPrice ? '<del>' + M(deal.originalPrice) + '</del> ' : '') +
+      '· ' + E(deal.left) + ' left · Ends in <b id="ldDealTimer">' + dealRemaining() + '</b></p>' +
+      '<p>Your slot is reserved for ' + E(dealReservationMinutes) + ' minutes after you create the payment.</p>' + regular + '</div>';
+  }
   var idLabel = function () { return /robux|roblox/i.test(S.game.id + " " + S.game.name) ? "Roblox username" : /tiktok/i.test(S.game.id + " " + S.game.name) ? "TikTok @username or link" : (S.game.numericId ? "User ID" : "Player ID"); };
   var zoneLabel = function () { return S.game.zoneLabelEn || S.game.zoneLabelKm || "Zone ID"; };
 
@@ -28,6 +59,15 @@
     login_required: "Please login with Telegram to continue", catalog_unavailable: "Game catalog is temporarily unavailable. Please try again shortly." };
 
   function packsHtml() {
+    if (dealId) {
+      var dp = S.pack;
+      if (!dp) return '<p class="empty-msg">This deal is not available.</p>';
+      return '<div class="pkg-grid"><div class="pkg-cell active"><button type="button" class="pkg active" data-pack="' + E(dp.id) + '" disabled>' +
+        '<div class="pkg-ico">' + ((deal && deal.image) || dp.image ? '<img src="' + E((deal && deal.image) || dp.image) + '" alt="" referrerpolicy="no-referrer">' : '') + '</div>' +
+        '<div class="pkg-info"><b>' + E(dp.name) + '</b><span>' + M(unitPrice()) + '</span></div></button>' +
+        (maxQty() > 1 ? '<div class="qty" role="group" aria-label="Quantity"><button type="button" class="qty-b" data-qty="-1" aria-label="Decrease"' + (S.qty <= 1 ? " disabled" : "") + '>−</button><output aria-live="polite">' + S.qty + '</output><button type="button" class="qty-b" data-qty="1" aria-label="Increase"' + (S.qty >= maxQty() ? " disabled" : "") + '>+</button></div>' : '') +
+        '</div></div>';
+    }
     var groups = {}, order = [];
     // Sections like "Passes & Membership / Special Package / Double Diamonds / Diamonds": a supplier category is kept when it is
     // specific; generic or missing ones ("Packages", "Diamond"...) are sorted by what the package name says.
@@ -81,6 +121,7 @@
     var mark = E(String(g.name || "?").slice(0, 4).toUpperCase());
     root.innerHTML =
       '<div class="main-grid"><div>' +
+      dealNotice() +
       '<div class="hero-banner' + (bannersOf(g).length ? ' has-img' : '') + '">' + bannerImgs(g) + '<div><span class="hero-tag"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" style="vertical-align:-2px;margin-right:4px"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>INSTANT TOP-UP · 24/7</span><h1>' + E(g.name) + '</h1><p>បញ្ចូលលឿនរហ័ស សុវត្ថិភាព និងតម្លៃសមរម្យបំផុតនៅ PORPOR TOPUP</p></div></div>' +
       '<div class="t-card game-head"><div class="game-icon">' + (g.image ? '<img src="' + E(g.image) + '" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:14px" referrerpolicy="no-referrer" onerror="this.remove()">' : mark) + '</div>' +
       '<div><div class="game-title">' + E(g.name) + '</div><div class="badges"><span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/></svg> Secure</span><span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg> Fast</span><span><svg viewBox="0 0 24 24" width="12" height="12"><path d="M20 6L9 17l-5-5"/></svg> Trusted</span><span><svg viewBox="0 0 24 24" width="12" height="12"><circle cx="12" cy="12" r="9"/><path d="M12 8v4l2 2"/></svg> Easy</span></div></div></div>' +
@@ -96,7 +137,9 @@
       '<div class="t-card"><div class="step-head"><span class="step-num">2</span><h2>Select Package</h2><span class="step-line"></span></div>' + packsHtml() + '</div>' +
       '</div>' +
       '<aside class="pay-box"><div class="pay-title">Select Payment</div>' +
+      (dealId ? '<p class="ld-coupon-note">Limited Drop price applied. Coupons cannot be combined with this deal.</p><div hidden>' : '') +
       '<label class="coupon-lbl">Coupon Code (Optional)</label><div class="coupon-wrap"><input id="f-coupon" value="' + E(S.coupon) + '" placeholder="PORPOR168"><button type="button" id="btnCoupon">Apply</button></div>' +
+      (dealId ? '</div>' : '') +
       (S.couponMsg ? '<p style="font-size:12px;color:#bfdbfe;margin:-8px 0 10px">' + E(S.couponMsg) + '</p>' : "") +
       '<span class="way-lbl">CHOOSE WAY TO PAY</span>' +
       '<div class="pay-opt' + (S.pay === "wallet" ? " on" : "") + '" data-pay="wallet"><div class="pay-logo wallet"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 012-2h12a2 2 0 012 2v2"/><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2v-3"/><path d="M21 9h-5a2 2 0 000 4h5z"/></svg></div><div><b>PorPor Wallet</b><small>' + (S.logged ? "Balance " + M(S.balance) : "Login Telegram · use balance") + '</small></div><span class="arr"><svg class="ic" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></span></div>' +
@@ -107,7 +150,7 @@
       '<div><span>បញ្ចុះតម្លៃ (Discount):</span><b>-' + M(S.discount) + '</b></div><div class="tot"><span>សរុប (Total):</span><b>' + M(total()) + '</b></div></div>' +
       '<label class="agree"><input type="checkbox" id="f-agree"' + (S.agreed ? " checked" : "") + '><span>I agree to the <a href="/legal/terms" target="_blank" rel="noopener" style="text-decoration:underline">Terms</a> and confirm the account details are correct.</span></label>' +
       (S.err ? '<p class="err" style="color:#fecaca">' + E(S.err) + '</p>' : "") +
-      '<button class="btn-order" id="btnOrder" type="button"' + (S.busy ? " disabled" : "") + '>' + (S.busy ? "Please wait…" : S.pack ? "Pay " + M(total()) + " " + GO : "Select a package " + GO) + '</button>' +
+      '<button class="btn-order" id="btnOrder" type="button"' + (S.busy || dealClosed() ? " disabled" : "") + '>' + (S.busy ? "Please wait…" : dealClosed() ? "Deal unavailable" : S.pack ? "Pay " + M(total()) + " " + GO : "Select a package " + GO) + '</button>' +
       '<p class="terms">By continuing you agree to our Terms &amp; Privacy.</p>' +
       '<div class="thanks-badge"><img class="tb-logo" src="/html/img/porpor-logo.webp?v=2" alt=""><div class="tb-txt"><b>PORPOR TOPUP</b><span>Thank you for your support! <i class="tb-heart" aria-hidden="true">\u2665</i></span></div></div></aside></div>';
     bind();
@@ -216,8 +259,10 @@
 
   function pay() {
     var g = S.game, pid = S.userId.trim();
+    if (S.busy) return;
     S.err = "";
-    if (!S.pack) S.err = "Please choose a package";
+    if (dealId && dealClosed()) S.err = dealError || "This deal has ended.";
+    else if (!S.pack) S.err = "Please choose a package";
     else if (pid.length < 3) S.err = "Please enter your " + idLabel();
     else if (hasZone() && !S.zoneId.trim()) S.err = "Please enter " + zoneLabel();
     else if (hasServer() && !S.server) S.err = "Please select server";
@@ -227,14 +272,19 @@
     S.busy = true; render();
     csrf().then(function (token) {
       return api("/api/checkout/create", { method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token },
-        body: JSON.stringify({ gameId: g.id, packId: S.pack.id, qty: S.qty, userId: pid, zoneId: S.zoneId.trim(), server: S.server,
+        body: JSON.stringify(Object.assign(dealId ? { dealId: dealId, expectedDealPrice: deal.dealPrice } : {}, { gameId: g.id, packId: S.pack.id, qty: S.qty, userId: pid, zoneId: S.zoneId.trim(), server: S.server,
           nickname: S.check ? S.check.nickname : "", coupon: S.discount ? S.coupon.trim().toUpperCase() : "",
           payMethod: S.pay === "wallet" ? "wallet" : "khqr",
-          idempotencyKey: g.id + "-" + S.pack.id + "-" + S.qty + "-" + pid + "-" + S.zoneId.trim() + "-" + S.pay + "-" + Math.floor(Date.now() / 120000) }) });
+          idempotencyKey: (dealId ? "deal-" + dealId + "-price-" + deal.dealPrice + "-" + dealAttempt + "-" : "") + g.id + "-" + S.pack.id + "-" + S.qty + "-" + pid + "-" + S.zoneId.trim() + "-" + S.pay + "-" + Math.floor(Date.now() / 120000) })) });
     }).then(function (r) {
       S.busy = false;
       var d = r.data || {};
       if (!r.ok) {
+        if (dealId && String(d.error || "").indexOf("deal_") === 0 && d.message) {
+          S.err = d.message;
+          if (["deal_unavailable","deal_expired","deal_sold_out","deal_price_changed","deal_not_started"].includes(d.error)) dealError = d.message;
+          return render();
+        }
         var code = d.error || d.detail || "";
         var why = String(d.detail || d.message || "").replace(/[<>]/g, "").slice(0, 160);
         if (ERR[code]) S.err = ERR[code] + (why && why !== code ? " — " + why : "");
@@ -275,6 +325,35 @@
     }
     var st = document.getElementById("qrStatus"), setSt = function (t, cls) { st.className = "kq-status" + (cls ? " " + cls : ""); st.querySelector("span").textContent = t; };
     setSt("Waiting for payment\u2026");
+    var oldCancel = document.getElementById("ldCancelDeal");
+    if (oldCancel) oldCancel.remove();
+    if (dealId && d.order && d.order.dealId) {
+      var cancel = document.createElement("button");
+      cancel.type = "button";
+      cancel.id = "ldCancelDeal";
+      cancel.className = "ld-cancel";
+      cancel.textContent = "Cancel reservation";
+      var cancelId = d.order.id;
+      document.getElementById("qrRef").parentNode.appendChild(cancel);
+      cancel.onclick = function () {
+        if (!window.confirm("Cancel this reservation? Do not cancel if you have already made the payment.")) return;
+        cancel.disabled = true;
+        csrf().then(function (token) {
+          return api("/api/checkout/" + encodeURIComponent(cancelId) + "/cancel-deal", {
+            method: "POST", headers: { "Content-Type": "application/json", "X-CSRF-Token": token }, body: "{}"
+          });
+        }).then(function (r) {
+          if (!r.ok) {
+            cancel.disabled = false;
+            setSt((r.data && r.data.message) || "Could not cancel. Please try again.", "bad");
+            return;
+          }
+          dealAttempt++;
+          document.getElementById("closeQr").click();
+          location.reload();
+        });
+      };
+    }
     m.hidden = false;
     clearInterval(S.timer); clearInterval(S.cd);
     // optional countdown when the gateway supplies an expiry time
@@ -299,6 +378,11 @@
         document.querySelector("#qrModal .kq").hidden = false; document.getElementById("qrScanned").hidden = true;
         var st = String(o.status).toLowerCase();
         if (st === "pending" || st === "scanned") return;
+        if (st === "review") {
+          clearInterval(S.timer); clearInterval(S.cd);
+          setSt("Payment received. Please contact support about this order.", "bad");
+          return;
+        }
         if (st === "failed" || st === "cancelled" || st === "canceled" || st === "expired") {
           clearInterval(S.timer); clearInterval(S.cd);
           setSt(st === "expired" ? "QR expired" : "Payment failed", "bad");
@@ -337,11 +421,12 @@
     $("btnOrder").onclick = pay;
     root.querySelectorAll("[data-pack]").forEach(function (b) { b.onclick = function () {
       var np = S.game.packs.filter(function (p) { return String(p.id) === b.dataset.pack; })[0] || null;
+      if (dealId) return;
       if (!S.pack || !np || String(S.pack.id) !== String(np.id)) S.qty = 1;
       S.pack = np; S.discount = 0; S.couponMsg = ""; S.err = ""; render(); }; });
     root.querySelectorAll("[data-qty]").forEach(function (b) { b.onclick = function (ev) {
       ev.stopPropagation();
-      var n = Math.max(1, Math.min(MAXQ, S.qty + Number(b.dataset.qty)));
+      var n = Math.max(1, Math.min(maxQty(), S.qty + Number(b.dataset.qty)));
       if (n === S.qty) return;
       S.qty = n; S.err = "";
       if (S.coupon.trim()) applyCoupon(); else { S.discount = 0; render(); }
@@ -349,7 +434,9 @@
     root.querySelectorAll("[data-pay]").forEach(function (b) { b.onclick = function () { S.pay = b.dataset.pay; S.err = ""; render(); }; });
   }
 
-  Promise.all([api("/api/catalog"), api("/api/auth/me")]).then(function (res) {
+  var dealAttempt = 0;
+  var dealRequest = dealId ? api("/api/limited-deals/" + encodeURIComponent(dealId)) : Promise.resolve(null);
+  Promise.all([api("/api/catalog"), api("/api/auth/me"), dealRequest]).then(function (res) {
     var cat = res[0], me = res[1].data || {};
     S.logged = !!(me.ok && me.user); S.balance = (me.wallet && me.wallet.balance) || 0;
     var games = (cat.data && cat.data.games) || [];
@@ -360,7 +447,37 @@
       var sv = savedList()[0];
       if (sv && !S.userId) { S.userId = sv.u; S.zoneId = sv.z || ""; S.server = sv.s || ""; }
     }
+    if (dealId && S.game) {
+      var dr = res[2];
+      var dd = dr && dr.ok && dr.data && dr.data.deal;
+      S.pack = null;
+      if (dd && String(dd.gameId) === String(S.game.id)) {
+        deal = dd;
+        S.pack = (S.game.packs || []).filter(function (p) { return String(p.id) === String(dd.packId); })[0] || null;
+        dealOffset = Number(dr.data.serverTime) - Date.now() || 0;
+        dealReservationMinutes = Number(dr.data.reservationMinutes) || 15;
+        if (!S.pack) dealError = "This package is not available.";
+      } else {
+        dealError = (dr && dr.data && dr.data.message) || "This deal is no longer available.";
+      }
+      S.qty = 1;
+    }
     render();
     if (S.game && window.V2Guide) window.V2Guide.init(S.game);
+    if (dealId && deal) {
+      var wasClosed = dealClosed();
+      var monitor = setInterval(function () {
+        var t = document.getElementById("ldDealTimer");
+        if (t) t.textContent = dealRemaining();
+        var closed = dealClosed();
+        if (closed && !wasClosed) {
+          wasClosed = true;
+          // Update payment controls without discarding the customer's form input.
+          var btn = document.getElementById("btnOrder");
+          if (btn && !S.busy) { btn.disabled = true; btn.textContent = "Deal unavailable"; }
+        }
+      }, 1000);
+      window.addEventListener("pagehide", function (e) { if (!e.persisted) clearInterval(monitor); });
+    }
   });
 })();

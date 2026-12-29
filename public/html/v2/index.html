@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;600;700;800&family=Kdam+Thmor+Pro&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/v2-assets/v2.css?v=20261228f">
 <link rel="stylesheet" href="/v2-assets/welcome.css?v=20261227d">
+<link rel="stylesheet" href="/v2-assets/limited-drop.css?v=20261229ld1">
 </head>
 <body data-page="home">
 <div id="v2-header"></div>
@@ -32,6 +33,18 @@
     </div></div>
   </div>
 
+  <section class="ld-section" id="limited-drop" aria-labelledby="limitedDropTitle" hidden>
+    <div class="ld-heading">
+      <div class="ld-title-wrap">
+        <div class="ld-title-icon"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 10-13h-6l1-7Z"/></svg></div>
+        <div><span class="ld-kicker">PORPOR · Limited time</span><h2 id="limitedDropTitle">Limited Drop</h2><p class="ld-subtitle" id="limitedDropSubtitle"></p></div>
+      </div>
+      <span class="ld-live">Live deals</span>
+    </div>
+    <div class="ld-grid" id="limitedDropGrid"></div>
+    <div class="ld-dots" id="limitedDropDots"></div>
+  </section>
+
   <div class="sec" id="popular" hidden><h2><i class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><path d="M12 2c.6 3.2 2.4 4.6 4 6.4 1.5 1.7 2.5 3.5 2.5 5.9A6.5 6.5 0 0 1 12 21a6.5 6.5 0 0 1-6.5-6.7c0-2.2.9-3.8 2.2-5.2.2 1.4.9 2.3 1.8 2.8C9.2 8.6 10.2 4.6 12 2z"/></svg></i><span data-pop-title>ហ្គេមពេញនិយម</span></h2></div>
   <div class="grid" id="popularGrid" hidden></div>
 
@@ -48,5 +61,6 @@
 <div id="v2-footer"></div>
 <script src="/v2-assets/v2.js?v=20261228a"></script>
 <script src="/v2-assets/home.js?v=20261227s"></script>
+<script src="/v2-assets/limited-drop.js?v=20261229ld1"></script>
 </body>
 </html>

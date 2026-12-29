@@ -1,0 +1,48 @@
+.lda{display:flex;flex-direction:column;gap:18px;min-width:0}
+.lda-card{padding:22px;background:#fff;color:#0f172a;border:1px solid #dbe3f0;border-radius:16px;min-width:0;scroll-margin-top:80px}
+.lda-card:hover{transform:none}
+.lda-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.lda-head h3{margin:0;font-size:18px;color:#0f172a}
+.lda .lda-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.lda-card label{display:flex;flex-direction:column;gap:6px;min-width:0;margin:0;font-size:13px;font-weight:600;color:#334155}
+.lda-card input:not([type=checkbox]):not([type=file]),.lda-card select{box-sizing:border-box;width:100%;min-width:0;height:44px;border:1px solid #cbd5e1;border-radius:10px;padding:0 12px;background:#fff;color:#0f172a;font:inherit;font-size:14px}
+.lda-card input:focus,.lda-card select:focus{outline:2px solid #93c5fd;outline-offset:1px;border-color:#2563eb}
+.lda-card select:disabled{background:#f1f5f9;color:#64748b}
+.lda-card small{font-size:12px;font-weight:400;line-height:1.5;color:#64748b;overflow-wrap:anywhere}
+.lda-wide{grid-column:1/-1}
+.lda-card .lda-check{display:flex;flex-direction:row;align-items:center;gap:8px;cursor:pointer}
+.lda-card .lda-check input{width:18px;height:18px;margin:0;accent-color:#1d4ed8;flex:none}
+.lda-hint{font-size:13px;line-height:1.6;color:#64748b;margin:0 0 14px}
+.lda-actions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;margin-top:18px}
+.lda-inline{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.lda-image-field{display:flex;align-items:center;gap:14px}
+.lda-image{width:88px;height:88px;flex:none;border:1px solid #dbe3f0;border-radius:12px;background:#eff6ff;display:grid;place-items:center;overflow:hidden;color:#64748b;font-size:12px}
+.lda-image img{width:100%;height:100%;object-fit:cover}
+.lda-image-controls{flex:1;min-width:0;display:flex;flex-direction:column;gap:10px}
+.lda-card .lda-upload{cursor:pointer;display:inline-flex;align-items:center;justify-content:center;position:relative}
+.lda-card .lda-upload input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.lda-upload:focus-within{outline:2px solid #2563eb}
+.lda-error{padding:12px 16px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:14px}
+.lda-list{display:flex;flex-direction:column;gap:12px}
+.lda-row{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;border:1px solid #e2e8f0;border-radius:12px}
+.lda-row-info{display:flex;flex-direction:column;gap:4px;min-width:0;color:#0f172a}
+.lda-row-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap;overflow-wrap:anywhere}
+.lda-status{padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:#f1f5f9;color:#475569}
+.lda-status.live{background:#dcfce7;color:#166534}.lda-status.scheduled{background:#dbeafe;color:#1d4ed8}
+.lda-numbers{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font-size:13px;color:#475569}
+.lda-numbers b{color:#1d4ed8;font-size:16px}
+.lda .lda-delete{color:#dc2626}
+.lda-empty{padding:28px 8px;text-align:center;color:#64748b}
+@media(max-width:650px){.lda-card{padding:15px}.lda .lda-grid{grid-template-columns:1fr}.lda-row{flex-direction:column;align-items:stretch}.lda-image{width:60px;height:60px}}
+/* Keep editor contrast consistent across existing admin themes. */
+.lda .lda-card input:not([type="checkbox"]):not([type="file"]),
+.lda .lda-card select {
+ color:#0f172a!important;
+ background:#fff!important;
+ border:1px solid #cbd5e1!important;
+ color-scheme:light;
+}
+.lda .lda-card select:disabled{background:#f1f5f9!important;color:#475569!important}
+.lda .lda-card select option{background:#fff;color:#0f172a}
+.lda .lda-card .lda-check input{width:18px!important;height:18px!important;min-width:18px!important;padding:0!important;box-shadow:none!important}
+.lda .lda-card input::placeholder{color:#64748b!important;opacity:1}

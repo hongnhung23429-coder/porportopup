@@ -14,6 +14,7 @@ import Dashboard from "./pages/admin/Dashboard";
 import OrdersAdmin from "./pages/admin/OrdersAdmin";
 import SettingsAdmin from "./pages/admin/SettingsAdmin";
 import SpecialItemsAdmin from "./pages/admin/SpecialItemsAdmin";
+import LimitedDealsAdmin from "./pages/admin/LimitedDealsAdmin";
 import ServicesAdmin from "./pages/admin/ServicesAdmin";
 import PricesAdmin from "./pages/admin/PricesAdmin";
 import CustomersAdmin from "./pages/admin/CustomersAdmin";
@@ -197,6 +198,7 @@ export default function App() {
           <Route path="chat" element={<ChatAdmin />} />
           <Route path="settings" element={<SettingsAdmin />} />
           <Route path="special-items" element={<SpecialItemsAdmin />} />
+          <Route path="limited-deals" element={<LimitedDealsAdmin />} />
           <Route path="*" element={<Navigate to={`/${adminPath}`} replace />} />
         </Route>
         <Route path="/admin/*" element={<AdminLegacyRedirect adminPath={adminPath} />} />

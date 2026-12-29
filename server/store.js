@@ -4,6 +4,7 @@ import os from "os";
 import { execFileSync } from "child_process";
 import { fileURLToPath } from "url";
 import crypto from "crypto";
+import * as limited from "./limitedDeals.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", "data");
@@ -268,16 +269,49 @@ export function getOrder(id) {
   return listOrders().find((o) => o.id === id) || null;
 }
 
+export function expireDealReservations() {
+  const db = read();
+  if (!limited.expireIn(db)) return false;
+  write(db);
+  return true;
+}
+
+/** Synchronous, atomic access for Limited Drop data in the existing db.json. */
+export function readDeals() {
+  expireDealReservations();
+  const db = read();
+  return {
+    config: limited.dropConfig(db),
+    deals: Array.isArray(db.limitedDeals) ? db.limitedDeals : [],
+  };
+}
+
+export function mutateDeals(fn) {
+  expireDealReservations();
+  const db = read();
+  try {
+    const result = fn(db);
+    write(db);
+    return result;
+  } catch (e) {
+    mem = null;
+    throw e;
+  }
+}
+
 const MAX_ORDERS = Math.max(500, Number(process.env.MAX_ORDERS) || 2000);
 
 export function createOrder(order) {
+  if (order.dealId) expireDealReservations();
   const db = read();
+  if (order.dealId) limited.reserveIn(db, order);
   let all = [order, ...(db.orders || [])];
   if (all.length > MAX_ORDERS) {
     // Never silently lose orders: unresolved ones stay, finished ones go to an archive file.
     const overflow = all.slice(MAX_ORDERS);
     const isOpen = (o) =>
-      !!(o.awaitingStock || o.needsManual || ["paid", "queued", "processing"].includes(o.status));
+      !!(o.awaitingStock || o.needsManual ||
+        (o.dealId && (o.dealState === "reserved" || (o.dealState === "released" && o.transactionId && Date.now() - Number(o.createdAt || 0) < 48 * 60 * 60 * 1000))) || ["paid", "queued", "processing"].includes(o.status));
     const keep = overflow.filter(isOpen);
     const archive = overflow.filter((o) => !isOpen(o));
     all = all.slice(0, MAX_ORDERS).concat(keep);
@@ -301,7 +335,9 @@ export function updateOrder(id, patch) {
   const db = read();
   const i = (db.orders || []).findIndex((o) => o.id === id);
   if (i < 0) return null;
-  db.orders[i] = { ...db.orders[i], ...patch, updatedAt: Date.now() };
+  const next = { ...db.orders[i], ...patch, updatedAt: Date.now() };
+  if (db.orders[i].dealId) limited.transitionIn(db, db.orders[i], next);
+  db.orders[i] = next;
   write(db);
   return db.orders[i];
 }
@@ -309,6 +345,8 @@ export function updateOrder(id, patch) {
 export function deleteOrder(id) {
   const db = read();
   const before = (db.orders || []).length;
+  const deleting = (db.orders || []).find((o) => o.id === id);
+  if (deleting?.dealId) limited.deletingIn(db, deleting);
   db.orders = (db.orders || []).filter((o) => o.id !== id);
   write(db);
   return before !== db.orders.length;

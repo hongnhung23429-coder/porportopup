@@ -149,3 +149,7 @@ bash termux-push.sh "your commit message"
 ## Storefront visuals, Porpor blue (v4)
 - Original artwork in `public/images/`: `porpor-logo.svg` (header + chat bubble), `banner-topup.svg` (default game banner), `thank-you-banner.svg` (payment panel). Replace these files with your own images using the same names, or set banners/logo in Admin.
 - Package cards use the package image; if none, Robux games fall back to `/icons/robux-coin.webp`, other games to the game image. Optional `badge` text on a package shows a pill (e.g. HOT).
+
+## Limited Drop
+
+See [LIMITED-DROP.md](LIMITED-DROP.md). Manage timed deals in **Admin → Limited Drop**.

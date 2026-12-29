@@ -26,21 +26,21 @@
     var fallback = E(String(d.gameName || "P").trim().charAt(0).toUpperCase());
     var labels = ["Days", "Hours", "Minutes", "Seconds"];
     return '<article class="ld-card" data-ld="' + E(d.id) + '">' +
-      '<div class="ld-card-head"><span>Deal ends in</span>' + timerIcon + '<div class="ld-time" role="timer" aria-label="Deal ends in">' +
+      '<div class="ld-card-head"><span>Deal ends in</span><div class="ld-time" role="timer" aria-label="Deal ends in">' +
       labels.map(function (l) { return '<div><b>--</b><small>' + l + '</small></div>'; }).join("") +
       '</div></div><div class="ld-body">' +
       '<div class="ld-product"><div class="ld-image"><span>' + fallback + '</span>' +
       (d.image ? '<img src="' + E(d.image) + '" alt="" loading="lazy" referrerpolicy="no-referrer">' : "") +
-      '</div><div class="ld-info"><span class="ld-game">' + E(d.gameName) + '</span><h3>' + E(d.title) + '</h3>' +
-      '<p>' + E(d.subtitle || d.packName) + '</p></div></div>' +
+      '</div><div class="ld-info"><span class="ld-game" title="' + E(d.gameName) + '">' + E(d.gameName) + '</span><h3 title="' + E(d.title) + '">' + E(d.title) + '</h3>' +
+      '<p title="' + E(d.subtitle || d.packName) + '">' + E(d.subtitle || d.packName) + '</p>' +
       '<div class="ld-price"><strong>' + M(d.dealPrice) + '</strong>' +
       (d.originalPrice > d.dealPrice ? '<del>' + M(d.originalPrice) + '</del>' : "") +
-      (save > 0 ? '<em>-' + save + '%</em>' : "") + '</div>' +
+      (save > 0 ? '<em>-' + save + '%</em>' : "") + '</div></div></div>' +
       '<div class="ld-stock"><span>Left <b>' + d.left + '</b></span><span>Sold <b>' + d.sold + '</b></span></div>' +
+      '<div class="ld-reserved">' + (d.reserved > 0 ? d.reserved + (d.reserved === 1 ? " slot reserved" : " slots reserved") : (d.perCustomerLimit > 0 ? "Max " + d.perCustomerLimit + " per customer" : "Limited-time offer")) + '</div>' +
       '<div class="ld-progress" role="progressbar" aria-label="Deal stock claimed" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + claimed + '"><i style="width:' + claimed + '%"></i></div>' +
       '<div class="ld-limit"><span>Limit ' + d.stockLimit + '</span><span>' + claimed + '% claimed</span></div>' +
-      '<div class="ld-reserved">' + (d.reserved > 0 ? d.reserved + (d.reserved === 1 ? " slot reserved" : " slots reserved") : (d.perCustomerLimit > 0 ? "Max " + d.perCustomerLimit + " per customer" : "Limited-time offer")) + '</div>' +
-      '<a class="ld-grab" href="' + E(url) + '">' + timerIcon + 'Grab deal now</a>' +
+      '<a class="ld-grab" href="' + E(url) + '">Grab deal now</a>' +
       '</div></article>';
   }
 
@@ -102,7 +102,10 @@
         var c = data.config || {};
         document.getElementById("limitedDropTitle").textContent = c.titleKm || c.title || "Limited Drop";
         var sub = document.getElementById("limitedDropSubtitle");
-        sub.textContent = (c.titleKm && c.title ? c.title + " · " : "") + (c.subtitle || "");
+        var kicker = document.getElementById("limitedDropKicker");
+        if (kicker) kicker.textContent = c.titleKm && c.title ? c.title : "PORPOR · Limited time";
+        sub.textContent = c.subtitle || "";
+        sub.hidden = !c.subtitle;
         deals = c.enabled && Array.isArray(data.deals) ? data.deals : [];
         render();
       })

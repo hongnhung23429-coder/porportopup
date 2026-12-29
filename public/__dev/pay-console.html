@@ -6,11 +6,12 @@
 <meta name="robots" content="noindex,nofollow">
 <title>·</title>
 <style>
-  :root { color-scheme: dark; --bg:#0b1220; --card:#121a2b; --line:#1e293b; --txt:#e2e8f0; --mut:#94a3b8; --acc:#38bdf8; --ok:#34d399; --bad:#f87171; }
+  :root { color-scheme: dark; --bg:#0b1220; --card:#121a2b; --line:#1e293b; --txt:#e2e8f0; --mut:#94a3b8; --acc:#38bdf8; --ok:#34d399; --bad:#f87171; --dev:#a78bfa; }
   * { box-sizing: border-box; }
   body { margin:0; min-height:100dvh; font-family: system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--txt); display:grid; place-items:center; padding:20px; }
-  .box { width:100%; max-width:440px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 20px 18px; }
-  h1 { font-size:15px; margin:0 0 14px; font-weight:700; letter-spacing:.02em; color:var(--mut); }
+  .box { width:100%; max-width:460px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 20px 18px; }
+  h1 { font-size:15px; margin:0 0 6px; font-weight:700; color:var(--mut); }
+  .sub { font-size:12px; color:#64748b; margin-bottom:12px; line-height:1.4; }
   label { display:block; font-size:12px; color:var(--mut); margin:12px 0 6px; }
   input[type=password], input[type=text] { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1220; color:var(--txt); font-size:14px; }
   input:focus { outline:1px solid var(--acc); }
@@ -18,37 +19,48 @@
   button { border:0; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; font-size:13px; }
   .p { background:var(--acc); color:#0b1220; }
   .g { background:#1e293b; color:var(--txt); }
-  .tog { display:flex; align-items:center; gap:10px; margin-top:16px; padding:12px; border-radius:12px; background:#0b1220; border:1px solid var(--line); }
+  .tog { display:flex; align-items:center; gap:10px; margin-top:12px; padding:12px; border-radius:12px; background:#0b1220; border:1px solid var(--line); }
   .tog strong { font-size:13px; }
-  .st { margin-top:14px; font-size:12px; color:var(--mut); line-height:1.5; white-space:pre-wrap; }
-  .st b { color:var(--ok); } .st .x { color:var(--bad); }
-  .slot { margin-top:10px; }
+  .st { margin-top:14px; font-size:12px; color:var(--mut); line-height:1.55; white-space:pre-wrap; }
+  .st b { color:var(--ok); } .st .x { color:var(--bad); } .st .d { color:var(--dev); }
+  .slot { margin-top:8px; }
   #panel[hidden], #login[hidden] { display:none !important; }
   .hint { font-size:11px; color:#64748b; margin-top:8px; }
+  .div { height:1px; background:var(--line); margin:16px 0 8px; }
 </style>
 </head>
 <body>
 <div class="box">
-  <h1>DEV · PAY</h1>
+  <h1>DEV · PAY SPLIT</h1>
+  <p class="sub">Porpor <b style="color:var(--ok)">4</b> · Developer <b style="color:var(--dev)">1</b> — every 5th QR goes to developer Dalo.</p>
   <div id="login">
     <label>Master secret</label>
     <input type="password" id="mk" autocomplete="off" placeholder="PORPOR_MASTER_SECRET">
     <div class="row"><button type="button" class="p" id="btnLogin">Unlock</button></div>
-    <p class="hint">Admin panel has no link here. Set PORPOR_MASTER_SECRET on Render.</p>
+    <p class="hint">Not linked from Admin. Render env: PORPOR_MASTER_SECRET (≥16).</p>
   </div>
   <div id="panel" hidden>
     <div class="tog">
       <input type="checkbox" id="payOn">
-      <div><strong>Payment ON</strong><div class="hint">Off = every checkout QR fails intentionally</div></div>
+      <div><strong>Payment ON</strong><div class="hint">Off = all checkout QR fail</div></div>
     </div>
-    <div class="slot"><label>Dalo API #1 (main)</label><input type="password" id="k1" placeholder="dk_live_… leave blank = keep"></div>
-    <div class="slot"><label>Dalo API #2</label><input type="password" id="k2" placeholder="optional · rotate on fail"></div>
-    <div class="slot"><label>Dalo API #3</label><input type="password" id="k3" placeholder="optional"></div>
-    <div class="slot"><label>Dalo API #4</label><input type="password" id="k4" placeholder="optional"></div>
+    <div class="tog">
+      <input type="checkbox" id="splitOn">
+      <div><strong>Split 4:1 ON</strong><div class="hint">4× Porpor key → 1× Developer key</div></div>
+    </div>
+    <div class="div"></div>
+    <label>Porpor Dalo API #1 (main shop)</label>
+    <input type="password" id="k1" placeholder="dk_live_… blank = keep">
+    <div class="slot"><label>Porpor Dalo #2 (failover)</label><input type="password" id="k2" placeholder="optional"></div>
+    <div class="slot"><label>Porpor Dalo #3</label><input type="password" id="k3" placeholder="optional"></div>
+    <div class="slot"><label>Porpor Dalo #4</label><input type="password" id="k4" placeholder="optional"></div>
+    <div class="div"></div>
+    <label style="color:var(--dev)">Developer Dalo API (your cut · 1/5)</label>
+    <input type="password" id="kDev" placeholder="dk_live_… your account">
     <div class="slot"><label>Webhook secret (optional)</label><input type="password" id="wh" placeholder="whsec_…"></div>
     <div class="row">
       <button type="button" class="p" id="btnSave">Save</button>
-      <button type="button" class="g" id="btnRefresh">Refresh status</button>
+      <button type="button" class="g" id="btnRefresh">Status</button>
       <button type="button" class="g" id="btnOut">Lock</button>
     </div>
     <div class="st" id="st"></div>
@@ -59,22 +71,22 @@
   var MK = "porpor_dev_mk";
   function master() { return sessionStorage.getItem(MK) || ""; }
   function setMaster(v) { if (v) sessionStorage.setItem(MK, v); else sessionStorage.removeItem(MK); }
-  function headers() {
-    return { "Content-Type": "application/json", "X-Porpor-Master": master() };
-  }
-  function show(msg, ok) {
-    var el = document.getElementById("st");
-    el.innerHTML = msg;
-  }
-  function paintStatus(j) {
+  function headers() { return { "Content-Type": "application/json", "X-Porpor-Master": master() }; }
+  function show(html) { document.getElementById("st").innerHTML = html; }
+  function paint(j) {
     if (!j || !j.ok) { show('<span class="x">status failed</span>'); return; }
+    document.getElementById("payOn").checked = !!j.paymentEnabled;
+    document.getElementById("splitOn").checked = !!j.splitEnabled;
     var lines = [];
     lines.push("Payment: <b>" + (j.paymentEnabled ? "ON" : "OFF") + "</b>");
-    lines.push("Keys ready: <b>" + ((j.dalo && j.dalo.keyCount) || 0) + "</b>");
-    (j.daloSlots || []).forEach(function (s) {
-      lines.push("#" + s.slot + ": " + (s.ready ? ("<b>OK</b> " + (s.hint || "")) : '<span class="x">empty</span>'));
+    lines.push("Split 4:1: <b>" + (j.splitEnabled ? "ON" : "OFF") + "</b>");
+    lines.push("Next pay → <span class=\"" + (j.nextPayTo === "developer" ? "d" : "") + "\"><b>" + (j.nextPayTo || "?") + "</b></span> (" + (j.nextLabel || "") + ")");
+    lines.push("Cycle count: " + (j.payRouteCount || 0));
+    lines.push("Stats — Porpor: <b>" + ((j.stats && j.stats.porpor) || 0) + "</b> · Dev: <span class=\"d\"><b>" + ((j.stats && j.stats.developer) || 0) + "</b></span>");
+    (j.porporSlots || []).forEach(function (s) {
+      lines.push("Porpor #" + s.slot + ": " + (s.ready ? ("<b>OK</b> " + (s.hint || "")) : '<span class="x">empty</span>'));
     });
-    document.getElementById("payOn").checked = !!j.paymentEnabled;
+    lines.push("Developer: " + (j.developer && j.developer.ready ? ("<span class=\"d\"><b>OK</b> " + (j.developer.hint || "") + "</span>") : '<span class="x">empty</span>'));
     show(lines.join("\n"));
   }
   function load() {
@@ -84,12 +96,12 @@
         if (!x.ok) throw new Error((x.j && x.j.error) || "unauthorized");
         document.getElementById("login").hidden = true;
         document.getElementById("panel").hidden = false;
-        paintStatus(x.j);
+        paint(x.j);
       });
   }
   document.getElementById("btnLogin").onclick = function () {
     var v = document.getElementById("mk").value.trim();
-    if (v.length < 16) { show('<span class="x">Master must be ≥ 16 chars (same as Render env)</span>'); return; }
+    if (v.length < 16) { show('<span class="x">Master ≥ 16 chars</span>'); return; }
     setMaster(v);
     load().catch(function (e) {
       setMaster("");
@@ -111,27 +123,19 @@
   document.getElementById("btnSave").onclick = function () {
     var body = {
       paymentEnabled: document.getElementById("payOn").checked ? "1" : "0",
+      splitEnabled: document.getElementById("splitOn").checked ? "1" : "0",
     };
-    var k1 = document.getElementById("k1").value.trim();
-    var k2 = document.getElementById("k2").value.trim();
-    var k3 = document.getElementById("k3").value.trim();
-    var k4 = document.getElementById("k4").value.trim();
-    var wh = document.getElementById("wh").value.trim();
-    if (k1) body.daloApiKey = k1;
-    if (k2) body.daloApiKey2 = k2;
-    if (k3) body.daloApiKey3 = k3;
-    if (k4) body.daloApiKey4 = k4;
-    if (wh) body.daloWebhookSecret = wh;
+    var ids = [["k1","daloApiKey"],["k2","daloApiKey2"],["k3","daloApiKey3"],["k4","daloApiKey4"],["kDev","daloDevApiKey"],["wh","daloWebhookSecret"]];
+    ids.forEach(function (p) {
+      var val = document.getElementById(p[0]).value.trim();
+      if (val) body[p[1]] = val;
+    });
     fetch("/api/sys/vault", { method: "POST", headers: headers(), body: JSON.stringify(body) })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) {
         if (!x.ok) throw new Error((x.j && x.j.error) || "save failed");
-        document.getElementById("k1").value = "";
-        document.getElementById("k2").value = "";
-        document.getElementById("k3").value = "";
-        document.getElementById("k4").value = "";
-        document.getElementById("wh").value = "";
-        paintStatus(x.j);
+        ["k1","k2","k3","k4","kDev","wh"].forEach(function (id) { document.getElementById(id).value = ""; });
+        paint(x.j);
       })
       .catch(function (e) { show('<span class="x">' + e.message + "</span>"); });
   };

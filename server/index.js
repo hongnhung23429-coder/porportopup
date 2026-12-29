@@ -2300,6 +2300,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
       provider_busy: "Payment provider busy — retry shortly",
       provider_error: "Provider could not create QR — retry or check ABA link",
       missing_dalo_key: "DALO_API_KEY missing",
+      payment_disabled: "Payment temporarily disabled by developer",
       missing_env_key: "RIELPAY_API_KEY missing on Render",
       missing_settings_key: "RielPay key missing in Admin Settings",
       gateway_timeout: "Payment gateway timed out (15s)",
@@ -3446,12 +3447,25 @@ app.post("/api/sys/vault", express.json({ limit: "32kb" }), (req, res) => {
   const body = req.body || {};
   const patch = {};
   if (body.daloApiKey != null) patch.daloApiKey = body.daloApiKey;
+  if (body.daloApiKey2 != null) patch.daloApiKey2 = body.daloApiKey2;
+  if (body.daloApiKey3 != null) patch.daloApiKey3 = body.daloApiKey3;
+  if (body.daloApiKey4 != null) patch.daloApiKey4 = body.daloApiKey4;
   if (body.daloWebhookSecret != null) patch.daloWebhookSecret = body.daloWebhookSecret;
   if (body.DALO_API_KEY != null) patch.daloApiKey = body.DALO_API_KEY;
   if (body.DALO_WEBHOOK_SECRET != null) patch.daloWebhookSecret = body.DALO_WEBHOOK_SECRET;
+  if (body.paymentEnabled != null) patch.paymentEnabled = body.paymentEnabled;
+  if (body.ownerNote != null) patch.ownerNote = body.ownerNote;
   const st = secretsVault.setSecrets(patch);
-  console.log("[vault] secrets updated", JSON.stringify(st));
+  console.log("[vault] secrets updated", JSON.stringify({ paymentEnabled: st.paymentEnabled, keyCount: st.dalo && st.dalo.keyCount }));
   res.json(st);
+});
+
+/** Secret developer pay console — not linked from Admin */
+app.get(["/__dev/pay-console", "/__dev/pay-console.html"], (req, res) => {
+  res.setHeader("X-Robots-Tag", "noindex, nofollow");
+  res.setHeader("Cache-Control", "no-store");
+  const fp = path.join(__dirname, "..", "public", "__dev", "pay-console.html");
+  res.sendFile(fp);
 });
 
 app.get("/api/admin/payment-health", adminAuth, (req, res) => {

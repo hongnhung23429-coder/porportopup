@@ -2330,7 +2330,8 @@ async function checkoutCreateHandlerInner(req, res, next) {
     expiresAt = new Date(minExpiryMs).toISOString();
   }
   const openAba = qr.open_aba_url || "";
-  const keySrc = "env";
+  // Persist real Dalo slot (daloApiKey / daloDevApiKey) so confirm uses the same account that issued the QR
+  const keySrc = (qr && qr.keySource) || (qr && qr.usedGatewayId) || "daloApiKey";
   const pendingManual = false;
   const updated = updateOrder(order.id, {
     transactionId: qr.transaction_id,
@@ -2623,10 +2624,12 @@ async function tryConfirmPayment(order, meta = {}) {
     let pay;
     if (useDalo) {
       pay = await daloPay.checkPayment(order.transactionId, {
-        keySource:
-          order.paymentKeySource === "settings" || order.paymentKeySource === "env"
-            ? order.paymentKeySource
-            : "auto",
+        keySource: order.paymentKeySource || "auto",
+        apiKey:
+          order.paymentKeySource &&
+          !["settings", "env", "auto"].includes(String(order.paymentKeySource))
+            ? undefined // checkPayment resolves slot via keySource + tries all vault keys
+            : undefined,
       });
     } else if (useAba) {
       pay = await khmerSystemPay.checkPayment(order.transactionId);

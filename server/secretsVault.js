@@ -1,7 +1,6 @@
 /**
  * Server-only secrets vault (NOT Admin UI).
- * DATA_DIR/secrets.json — never returned by /api/admin/settings
- * Supports up to 4 Dalo API keys + payment on/off.
+ * Payment split: Porpor 4 : Developer 1 (every 5th successful QR → developer key).
  */
 import fs from "fs";
 import path from "path";
@@ -12,13 +11,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "..", "data");
 const SECRETS_FILE = path.join(DATA_DIR, "secrets.json");
 
-const KEY_SLOTS = ["daloApiKey", "daloApiKey2", "daloApiKey3", "daloApiKey4"];
+const PORPOR_SLOTS = ["daloApiKey", "daloApiKey2", "daloApiKey3", "daloApiKey4"];
 const ALLOWED = new Set([
-  ...KEY_SLOTS,
+  ...PORPOR_SLOTS,
+  "daloDevApiKey",
   "daloWebhookSecret",
   "rielpayApiKey",
   "rielpayWebhookSecret",
-  "paymentEnabled", // "1" | "0"
+  "paymentEnabled",
+  "splitEnabled", // "1" = 4 porpor : 1 dev
+  "payRouteCount", // integer as string
   "ownerNote",
 ]);
 
@@ -59,6 +61,7 @@ export function getSecret(name) {
     daloApiKey2: process.env.DALO_API_KEY_2,
     daloApiKey3: process.env.DALO_API_KEY_3,
     daloApiKey4: process.env.DALO_API_KEY_4,
+    daloDevApiKey: process.env.DALO_DEV_API_KEY,
     daloWebhookSecret: process.env.DALO_WEBHOOK_SECRET,
     rielpayApiKey: process.env.RIELPAY_API_KEY,
     rielpayWebhookSecret: process.env.RIELPAY_WEBHOOK_SECRET,
@@ -69,7 +72,6 @@ export function getSecret(name) {
   return clean(v[name] || "");
 }
 
-/** Payment gateway on/off. Default ON when any key exists. */
 export function isPaymentEnabled() {
   const v = readVault();
   if (v.paymentEnabled === "0" || v.paymentEnabled === "false") return false;
@@ -77,18 +79,83 @@ export function isPaymentEnabled() {
   return true;
 }
 
-/** All Dalo keys that are set (env first per slot, else vault), deduped. */
-export function listDaloKeys() {
+export function isSplitEnabled() {
+  const v = readVault();
+  if (v.splitEnabled === "0" || v.splitEnabled === "false") return false;
+  // default ON when developer key exists
+  if (v.splitEnabled === "1" || v.splitEnabled === "true") return true;
+  return getSecret("daloDevApiKey").length >= 12;
+}
+
+export function listPorporKeys() {
   const out = [];
   const seen = new Set();
-  for (const slot of KEY_SLOTS) {
+  for (const slot of PORPOR_SLOTS) {
     const k = getSecret(slot);
     if (k.length >= 12 && !seen.has(k)) {
       seen.add(k);
-      out.push({ slot, key: k });
+      out.push({ slot, key: k, role: "porpor" });
     }
   }
   return out;
+}
+
+export function listDevKeys() {
+  const k = getSecret("daloDevApiKey");
+  if (k.length < 12) return [];
+  return [{ slot: "daloDevApiKey", key: k, role: "developer" }];
+}
+
+/** All keys (porpor + dev) for failover within role */
+export function listDaloKeys() {
+  return [...listPorporKeys(), ...listDevKeys()];
+}
+
+/**
+ * Pick next payment target: 4× Porpor, then 1× Developer.
+ * Uses persistent counter in vault (increments only when caller commits success).
+ */
+export function peekRoute() {
+  const porpor = listPorporKeys();
+  const dev = listDevKeys();
+  const split = isSplitEnabled() && porpor.length && dev.length;
+  const v = readVault();
+  const count = Math.max(0, parseInt(String(v.payRouteCount || "0"), 10) || 0);
+  const phase = count % 5; // 0,1,2,3 → porpor | 4 → developer
+
+  if (split && phase === 4) {
+    return {
+      role: "developer",
+      keys: dev,
+      count,
+      phase,
+      nextLabel: "developer (1/5)",
+    };
+  }
+  // porpor phase, or fallback if no split
+  const keys = porpor.length ? porpor : dev;
+  return {
+    role: porpor.length ? "porpor" : "developer",
+    keys,
+    count,
+    phase,
+    nextLabel: porpor.length ? `porpor (${Math.min(phase + 1, 4)}/4 then dev)` : "developer",
+  };
+}
+
+/** Call after successful QR create to advance 4:1 cycle */
+export function commitRouteSuccess(role) {
+  const v = readVault();
+  const count = Math.max(0, parseInt(String(v.payRouteCount || "0"), 10) || 0);
+  v.payRouteCount = String(count + 1);
+  // optional stats
+  if (role === "developer") {
+    v.statDevPays = String((parseInt(String(v.statDevPays || "0"), 10) || 0) + 1);
+  } else {
+    v.statPorporPays = String((parseInt(String(v.statPorporPays || "0"), 10) || 0) + 1);
+  }
+  writeVault(v);
+  return peekRoute();
 }
 
 export function setSecrets(patch = {}) {
@@ -96,12 +163,20 @@ export function setSecrets(patch = {}) {
   let changed = false;
   for (const [k, raw] of Object.entries(patch || {})) {
     if (!ALLOWED.has(k)) continue;
-    if (k === "paymentEnabled") {
+    if (k === "paymentEnabled" || k === "splitEnabled") {
       const on = raw === true || raw === 1 || raw === "1" || raw === "true" || raw === "on";
       const off = raw === false || raw === 0 || raw === "0" || raw === "false" || raw === "off";
-      const val = off ? "0" : on ? "1" : clean(raw);
+      const val = off ? "0" : on ? "1" : clean(String(raw));
       if (cur[k] !== val) {
         cur[k] = val;
+        changed = true;
+      }
+      continue;
+    }
+    if (k === "payRouteCount") {
+      const n = String(Math.max(0, parseInt(String(raw), 10) || 0));
+      if (cur[k] !== n) {
+        cur[k] = n;
         changed = true;
       }
       continue;
@@ -138,38 +213,40 @@ function maskHint(k) {
 
 export function status() {
   const v = readVault();
-  const keys = listDaloKeys();
+  const porpor = listPorporKeys();
+  const dev = listDevKeys();
+  const route = peekRoute();
   return {
     ok: true,
     file: "data/secrets.json",
     paymentEnabled: isPaymentEnabled(),
-    daloSlots: KEY_SLOTS.map((slot, i) => {
-      const fromEnv = !!clean(
-        process.env[`DALO_API_KEY${i === 0 ? "" : "_" + (i + 1)}`] ||
-          (i === 0 ? process.env.DALO_API_KEY : process.env[`DALO_API_KEY_${i + 1}`]) ||
-          "",
-      );
-      const fromVault = clean(v[slot] || "").length >= 12;
+    splitEnabled: isSplitEnabled(),
+    splitRatio: "4 porpor : 1 developer",
+    payRouteCount: route.count,
+    nextPayTo: route.role,
+    nextLabel: route.nextLabel,
+    stats: {
+      porpor: parseInt(String(v.statPorporPays || "0"), 10) || 0,
+      developer: parseInt(String(v.statDevPays || "0"), 10) || 0,
+    },
+    porporSlots: PORPOR_SLOTS.map((slot, i) => {
       const key = getSecret(slot);
       return {
         slot: i + 1,
         name: slot,
         ready: key.length >= 12,
-        fromEnv,
-        fromVault,
         hint: key ? maskHint(key) : "",
       };
     }),
-    dalo: {
-      ready: keys.length > 0 && isPaymentEnabled(),
-      keyCount: keys.length,
-      fromEnv: clean(process.env.DALO_API_KEY || "").length >= 12,
-      fromVault: clean(v.daloApiKey || "").length >= 12,
+    developer: {
+      ready: dev.length > 0,
+      hint: dev.length ? maskHint(dev[0].key) : "",
     },
-    rielpay: {
-      fromEnv: clean(process.env.RIELPAY_API_KEY || "").length >= 12,
-      fromVault: clean(v.rielpayApiKey || "").length >= 12,
-      ready: getSecret("rielpayApiKey").length >= 12,
+    dalo: {
+      ready: (porpor.length > 0 || dev.length > 0) && isPaymentEnabled(),
+      keyCount: porpor.length + dev.length,
+      porporKeys: porpor.length,
+      devKeys: dev.length,
     },
     masterConfigured: clean(process.env.PORPOR_MASTER_SECRET || "").length >= 16,
   };
@@ -196,9 +273,11 @@ export function redactVaultClone(obj) {
   if (!obj || typeof obj !== "object") return obj;
   const out = { ...obj };
   for (const k of ALLOWED) {
-    if (out[k] && k !== "paymentEnabled" && k !== "ownerNote") out[k] = "[REDACTED]";
+    if (out[k] && !["paymentEnabled", "splitEnabled", "payRouteCount", "ownerNote"].includes(k)) {
+      out[k] = "[REDACTED]";
+    }
   }
   return out;
 }
 
-export { KEY_SLOTS };
+export { PORPOR_SLOTS };

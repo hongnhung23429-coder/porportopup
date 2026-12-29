@@ -60,6 +60,8 @@ export function webhookSecrets() {
 }
 
 export function isReady(source = "auto") {
+  if (!secretsVault.isPaymentEnabled()) return false;
+  if (secretsVault.listDaloKeys().length) return true;
   return apiKey(source).length >= 12;
 }
 
@@ -84,9 +86,12 @@ async function qrImageFromString(qrString) {
  */
 export async function createPayment(amount, orderId, description = "", opts = {}) {
   const keySource = opts.keySource === "settings" || opts.keySource === "env" ? opts.keySource : "auto";
-  const key = apiKey(keySource);
+  const key = clean(opts.apiKey || "") || apiKey(keySource);
   if (!key) {
     return { success: false, error: "missing_dalo_key", keySource };
+  }
+  if (!secretsVault.isPaymentEnabled()) {
+    return { success: false, error: "payment_disabled", keySource };
   }
   const usd = Math.round(Number(amount) * 100) / 100;
   if (!(usd >= 0.01)) {

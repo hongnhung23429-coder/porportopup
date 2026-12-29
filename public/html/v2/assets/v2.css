@@ -84,9 +84,9 @@ header{
 }
 .banner img{
   width:100%;
-  height:auto;
-  max-height:380px;
-  object-fit:cover;
+  height:100%;
+  max-height:none;
+  object-fit:contain;
   display:block;
 }
 
@@ -580,11 +580,12 @@ svg:not(.noglow){filter:drop-shadow(0 0 4px color-mix(in srgb,currentColor 65%,t
 @media (max-width:1240px){.logo .wm{font-size:15px}.logo .mark,img.mark{width:40px!important;height:40px!important}.logo{gap:8px}}
 
 /* Banner slider */
-.banner{position:relative;aspect-ratio:var(--bn-ratio,16/6);max-height:380px;overflow:hidden}
+.banner{position:relative;width:100%;height:auto;aspect-ratio:1900/800;max-height:none;border:0;overflow:hidden}
+.banner::after{content:"";position:absolute;inset:0;border:1.5px solid rgba(255,255,255,.25);border-radius:inherit;pointer-events:none;z-index:1}
 .banner .bn-track{position:absolute;inset:0}
-.banner .bn-track img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:cover;opacity:0;transition:opacity .6s ease}
+.banner .bn-track img{position:absolute;inset:0;width:100%;height:100%;max-height:none;object-fit:contain;opacity:0;transition:opacity .6s ease}
 .banner .bn-track img.on{opacity:1}
-.banner:not(.multi) .bn-track img{position:static;opacity:1;height:auto}
+.banner:not(.multi) .bn-track img{position:static;opacity:1;height:100%}
 .bn-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;border:0;background:rgba(15,23,42,.45);color:#fff;font-size:26px;line-height:1;cursor:pointer;z-index:2;backdrop-filter:blur(4px);display:none}
 .bn-nav.prev{left:10px}.bn-nav.next{right:10px}
 @media (hover:hover) and (min-width:760px){.bn-nav{display:block}.bn-nav:hover{background:rgba(15,23,42,.7)}}

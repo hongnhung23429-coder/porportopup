@@ -569,15 +569,15 @@ export default function SettingsAdmin() {
       <section className="ad-card">
         <h2>Banner គេហទំព័រ</h2>
         <p className="ad-hint">
-          បង្ហាញនៅទំព័រដើម (ស្លាយអូតូ) ។ ណែនាំទំហំ 1600×500 (សមាមាត្រ 16:5) អតិបរមា 5 រូប ។ ទុកទទេ = ប្រើ Banner ដើម
+          បង្ហាញនៅទំព័រដើម (ស្លាយអូតូ) ។ ណែនាំទំហំ 1900×800 (សមាមាត្រ 19:8) អតិបរមា 5 រូប ។ ទុកទទេ = ប្រើ Banner ដើម
         </p>
         <div className="ad-banners">
           {form.bannerUrls.map((url, i) => (
             <WideImageSlot
               key={i}
               src={url}
-              ratio="16 / 5"
-              maxWidth={1600}
+              ratio="1900 / 800"
+              maxWidth={1900}
               label="ប្តូរ Banner"
               onUrl={(u) => set("bannerUrls", form.bannerUrls.map((x, j) => (j === i ? u : x)))}
               onClear={() => set("bannerUrls", form.bannerUrls.filter((_, j) => j !== i))}
@@ -586,10 +586,10 @@ export default function SettingsAdmin() {
           {form.bannerUrls.length < 5 ? (
             <WideImageSlot
               key={`new-${form.bannerUrls.length}`}
-              ratio="16 / 5"
-              maxWidth={1600}
+              ratio="1900 / 800"
+              maxWidth={1900}
               label="+ បន្ថែម Banner"
-              hint="1600×500"
+              hint="1900×800"
               onUrl={(u) => set("bannerUrls", [...form.bannerUrls, u])}
             />
           ) : null}

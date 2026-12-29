@@ -49,10 +49,7 @@
         bannerEl.style.display = "";
         bannerEl.classList.toggle("multi", banners.length > 1);
         var imgs = bannerEl.querySelectorAll(".bn-track img"), dots = bannerEl.querySelectorAll(".bn-dots button"), idx = 0, timer = null;
-        // keep the first banner's natural ratio so nothing is cropped and the page does not jump
-        var first = imgs[0];
-        function setRatio() { if (first && first.naturalWidth) bannerEl.style.setProperty("--bn-ratio", first.naturalWidth + " / " + first.naturalHeight); }
-        if (first) { if (first.complete) setRatio(); else first.addEventListener("load", setRatio); }
+        // Homepage banners use the standard 1900×800 ratio.
         function go(n) {
           var all = bannerEl.querySelectorAll(".bn-track img"); if (!all.length) return;
           idx = (n + all.length) % all.length;

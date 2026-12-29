@@ -134,8 +134,6 @@ export default function SettingsAdmin() {
       // Payment keys: Render env only — never save from Admin
       delete payload.rielpayApiKey;
       delete payload.rielpayWebhookSecret;
-      delete payload.daloApiKey;
-      delete payload.daloWebhookSecret;
       delete payload.kaiAbaKey;
       delete payload.kaiAbaMerchant;
       payload.robuxAutoEnabled = !!form.robuxAutoEnabled;
@@ -621,12 +619,12 @@ export default function SettingsAdmin() {
         <p className="ad-hint">
           <b>មិនបំពេញ API key ក្នុង Admin ទៀតទេ។</b>
           <br />ដាក់ key តែនៅ <b>Render → Environment</b> ប៉ុណ្ណោះ៖
-          <br />• <code>DALO_API_KEY</code> — ABA PayWay (Dalo / dalodesk.com) · <b>ត្រូវមាន</b>
-          <br />• <code>DALO_WEBHOOK_SECRET</code> — optional
-          <br />Webhook: <code>/api/webhook/dalo</code>
+          <br />• <code>RIELPAY_API_KEY</code> — RielPay · <b>ត្រូវមាន</b>
+          <br />• <code>RIELPAY_WEBHOOK_SECRET</code> — optional
+          <br />Webhook: <code>/api/webhook/rielpay</code>
         </p>
         <button type="button" className="ad-btn ghost" disabled={testing} onClick={testPayment}>
-          {testing ? "…" : "Test Dalo (Render env)"}
+          {testing ? "…" : "Test RielPay (Render env)"}
         </button>
         {testOut ? <pre className="ad-pre">{testOut}</pre> : null}
       </section>

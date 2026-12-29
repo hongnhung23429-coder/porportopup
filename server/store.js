@@ -147,7 +147,7 @@ function write(db) {
 export const SECRET_SETTING_KEYS = [
   "tgBotToken", "kaiBotToken", "kaiOrderBotToken", "orderBotToken",
   "robuxCookie", "robuxTotpSecret",
-  "rielpayApiKey", "rielpayWebhookSecret", "daloApiKey", "daloWebhookSecret", "anajakApiKey",
+  "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey",
   "kaiAbaKey", "adminPassword", "adminTotpSecret",
   "paywayApiKey", "jlaApiKey", "barayApiKey",
   "khmerTopupApiKey", "foxApiKey", "foxApiSecret", "bay2gameApiKey",
@@ -172,8 +172,6 @@ export function clearDiskSecretsWhenEnvSet() {
     // Payment keys: never keep on disk — Render env only
     patch.rielpayApiKey = "";
     patch.rielpayWebhookSecret = "";
-    patch.daloApiKey = "";
-    patch.daloWebhookSecret = "";
     patch.kaiAbaKey = "";
     patch.kaiAbaMerchant = "";
     // tgBotToken: keep Admin Settings value (env still preferred at runtime)
@@ -495,7 +493,7 @@ export function listBackups() {
 const BACKUP_SECRET_KEYS = new Set([
   "tgBotToken", "kaiBotToken", "kaiOrderBotToken", "orderBotToken",
   "robuxCookie", "robuxTotpSecret",
-  "rielpayApiKey", "rielpayWebhookSecret", "daloApiKey", "daloWebhookSecret", "anajakApiKey",
+  "rielpayApiKey", "rielpayWebhookSecret", "anajakApiKey",
   "kaiAbaKey", "adminPassword", "adminTotpSecret",
   "paywayApiKey", "paywayMerchant", "jlaApiKey", "barayApiKey",
   "khmerTopupApiKey", "foxApiKey", "foxApiSecret", "bay2gameApiKey",

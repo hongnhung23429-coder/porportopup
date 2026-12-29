@@ -38,10 +38,6 @@ import {
 import * as khmerSystem from "./khmerSystem.js";
 import * as rielPay from "./rielPay.js";
 try { rielPay.bindSettings(() => getSettings()); } catch (_) {}
-import * as daloPay from "./daloPay.js";
-try { daloPay.bindSettings(() => getSettings()); } catch (_) {}
-import * as payRouter from "./payRouter.js";
-import * as secretsVault from "./secretsVault.js";
 try { anajakTopup.bindSettings(() => getSettings()); } catch (_) {}
 import * as khmerSystemPay from "./khmerSystemPay.js";
 import * as liveChat from "./liveChat.js";
@@ -865,7 +861,7 @@ app.get("/api/health", (_req, res) => {
   res.json({
     ok: true,
     name: "POR POR TOPUP",
-    payment: daloPay.isReady(), // Dalo only
+    payment: rielPay.isReady() || khmerSystemPay.isPaymentReady(),
     topup: khmerTopup.isTopupReady() || foxTopup.isFoxReady() || anajakTopup.isAnajakReady() || bay2game.isBay2GameReady(),
   });
 });
@@ -1783,7 +1779,7 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
     if (!(amount >= 1) || amount > 500) {
       return res.status(400).json({ error: "bad_amount", detail: "Min $1 · Max $500" });
     }
-    if (!daloPay.isReady()) {
+    if (!rielPay.isReady()) {
       return res.status(503).json({ error: "not_configured" });
     }
     const id = `PORPORW${crypto.randomBytes(5).toString("hex").toUpperCase()}`;
@@ -1818,29 +1814,6 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
     const uname = String(user.username || user.id || "wallet");
     const payDesc = `Wallet top-up $${amount.toFixed(2)}`;
 
-    async function tryDalo(source) {
-      if (!daloPay.isReady(source === "settings" ? "settings" : source === "env" ? "env" : "auto")) {
-        return { success: false, error: "missing_dalo_key" };
-      }
-      const raw = await daloPay.createPayment(amount, id, payDesc, { keySource: source === "settings" || source === "env" ? source : "auto" });
-      if (raw && raw.success === true && raw.transaction_id) {
-        return {
-          success: true,
-          keySource: raw.keySource || source,
-          transactionId: raw.transaction_id,
-          qrImage: raw.qr_image || "",
-          qrString: raw.qr_string || "",
-          deeplink: raw.open_aba_url || raw.deeplink || raw.pay_url || "",
-          payUrl: raw.pay_url || "",
-          currency: raw.currency || "USD",
-          chargedAmount: raw.charged_amount,
-          expiresAt: raw.expires_at || null,
-          raw,
-        };
-      }
-      return { success: false, error: (raw && raw.error) || "dalo_fail", raw };
-    }
-
     async function tryRiel(source) {
       if (!rielPay.isReady(source)) {
         return { success: false, error: source === "settings" ? "missing_settings_key" : "missing_env_key" };
@@ -1868,9 +1841,7 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
     }
 
     {
-      const fr = await payRouter.createWithFailover(amount, id, payDesc, {
-        username: String(user.username || user.id || "wallet"),
-      });
+      const fr = await tryRiel("auto");
       if (fr && fr.success) {
         qr = {
           success: true,
@@ -1884,14 +1855,11 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
           expiresAt: fr.expires_at || null,
           raw: fr,
         };
-        usedGateway = fr.usedGateway || "";
-        chosenKeySource = fr.keySource || "env";
-        if (Array.isArray(fr.tried) && fr.tried.some((x) => !x.ok)) {
-          console.warn("[wallet/topup] failover", usedGateway, JSON.stringify(fr.tried));
-        }
+        usedGateway = "rielpay";
+        chosenKeySource = fr.keySource || "auto";
       } else {
         lastErr = (fr && fr.error) || lastErr || "qr_failed";
-        console.warn("[wallet/topup] all gateways failed", lastErr);
+        console.warn("[wallet/topup] rielpay failed", lastErr);
       }
     }
 
@@ -1979,10 +1947,10 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (settings.maintenance) {
     return res.status(503).json({ error: "maintenance" });
   }
-  if (!daloPay.isReady()) {
+  if (!rielPay.isReady()) {
     return res.status(503).json({
       error: "not_configured",
-      detail: "DALO_API_KEY missing on Render Environment",
+      detail: "RIELPAY_API_KEY missing on Render Environment",
     });
   }
   if (!body.gameId || !body.packId) {
@@ -2261,46 +2229,27 @@ async function checkoutCreateHandlerInner(req, res, next) {
 
   const payDesc = `${order.gameName || "Topup"} ${order.packName || ""}`.trim() || `Order ${order.id}`;
 
-  const rotateNNow = 0;
-  const rotateSlot = 0;
-
   console.log("[checkout] pay-route", {
     orderId: order.id,
     gameId: order.gameId,
     isTikTokPay,
-    keySource: chosenKeySource,
-    rotateN: rotateNNow,
-    rotateSlot,
     envReady: rielPay.isReady("env"),
     settingsReady: rielPay.isReady("settings"),
   });
 
-  // Auto-failover: Dalo → RielPay env → RielPay settings → Khmer System ABA.
-  // Unhealthy gateways (recent fails) are skipped first, then retried if all others fail.
-  console.log("[checkout] payRouter health", JSON.stringify(payRouter.healthSnapshot()));
-  qr = await payRouter.createWithFailover(order.total, order.id, payDesc, {
-    username: String(order.playerId || order.userId || order.nickname || "customer"),
-  });
-  usedGateway = (qr && qr.usedGateway) || "";
-  chosenKeySource = (qr && qr.keySource) || "env";
-  if (qr && qr.success && Array.isArray(qr.tried) && qr.tried.some((x) => !x.ok)) {
-    console.warn("[checkout] failover used:", usedGateway, "tried", JSON.stringify(qr.tried));
-  }
+  qr = await rielPay.createPayment(order.total, order.id, payDesc, { keySource: "auto" });
+  usedGateway = "rielpay";
+  chosenKeySource = (qr && qr.keySource) || "auto";
 
   if (!qr || !qr.success) {
     let err = (qr && qr.error) || "no_payment_gateway";
     const rawCode = String((qr && (qr.code || (qr.raw && qr.raw.error))) || "").toLowerCase();
     // Map provider codes → clearer admin/customer detail
     const map = {
-      unauthorized: "Invalid API key (Dalo/RielPay) — re-check Admin Settings or Render env",
-      store_not_linked: "Dalo store has no ABA Payment Link — connect it on dalodesk.com",
-      store_not_active: "Dalo store inactive",
-      plan_limit_reached: "Dalo monthly plan limit reached — upgrade on dalodesk.com",
+      unauthorized: "Invalid API key (RielPay) — re-check Admin Settings or Render env",
       provider_unavailable: "Payment provider temporarily down — retry in a minute",
       provider_busy: "Payment provider busy — retry shortly",
       provider_error: "Provider could not create QR — retry or check ABA link",
-      missing_dalo_key: "DALO_API_KEY missing",
-      payment_disabled: "Payment temporarily disabled by developer",
       missing_env_key: "RIELPAY_API_KEY missing on Render",
       missing_settings_key: "RielPay key missing in Admin Settings",
       gateway_timeout: "Payment gateway timed out (15s)",
@@ -2330,8 +2279,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
     expiresAt = new Date(minExpiryMs).toISOString();
   }
   const openAba = qr.open_aba_url || "";
-  // Persist real Dalo slot (daloApiKey / daloDevApiKey) so confirm uses the same account that issued the QR
-  const keySrc = (qr && qr.keySource) || (qr && qr.usedGatewayId) || "daloApiKey";
+  const keySrc = (qr && qr.keySource) || "auto";
   const pendingManual = false;
   const updated = updateOrder(order.id, {
     transactionId: qr.transaction_id,
@@ -2346,7 +2294,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
     openAbaUrl: openAba,
     expiresAt,
     payViaKai: false,
-    paymentGateway: usedGateway === "aba" ? "aba" : usedGateway === "dalo" ? "dalo" : "rielpay",
+    paymentGateway: usedGateway === "aba" ? "aba" : "rielpay",
     payRole: (qr && qr.payRole) || "",
 
     method: usedGateway === "aba" ? "aba_khqr" : "aba_payway",
@@ -2608,30 +2556,18 @@ async function tryConfirmPayment(order, meta = {}) {
   }
 
   const gw = String(order.paymentGateway || order.method || "").toLowerCase();
-  const useDalo = gw.includes("dalo") || (gw === "" && daloPay.isReady() && !rielPay.isReady());
   const useAba =
-    !useDalo &&
-    (gw.includes("aba") ||
-      gw === "khmer" ||
-      gw === "khmer_system" ||
-      (!gw.includes("riel") && !gw.includes("dalo") && khmerSystemPay.isPaymentReady() && !rielPay.isReady() && !daloPay.isReady()));
-  if (useDalo && !daloPay.isReady()) return order;
+    gw.includes("aba") ||
+    gw === "khmer" ||
+    gw === "khmer_system" ||
+    (!gw.includes("riel") && khmerSystemPay.isPaymentReady() && !rielPay.isReady());
   if (useAba && !khmerSystemPay.isPaymentReady()) return order;
-  if (!useDalo && !useAba && !(rielPay.isReady("env") || rielPay.isReady("settings"))) return order;
+  if (!useAba && !(rielPay.isReady("env") || rielPay.isReady("settings"))) return order;
 
   _payConfirmLock.add(order.id);
   try {
     let pay;
-    if (useDalo) {
-      pay = await daloPay.checkPayment(order.transactionId, {
-        keySource: order.paymentKeySource || "auto",
-        apiKey:
-          order.paymentKeySource &&
-          !["settings", "env", "auto"].includes(String(order.paymentKeySource))
-            ? undefined // checkPayment resolves slot via keySource + tries all vault keys
-            : undefined,
-      });
-    } else if (useAba) {
+    if (useAba) {
       pay = await khmerSystemPay.checkPayment(order.transactionId);
     } else {
       pay = await rielPay.checkPayment(order.transactionId, {
@@ -2644,7 +2580,7 @@ async function tryConfirmPayment(order, meta = {}) {
                 : "auto",
         });
     }
-    console.log("[pay-reconcile]", order.id, useDalo ? "dalo" : useAba ? "aba" : "rielpay", pay.status, pay.paid, pay.error || "", meta.source || "");
+    console.log("[pay-reconcile]", order.id, useAba ? "aba" : "rielpay", pay.status, pay.paid, pay.error || "", meta.source || "");
     // "QR scanned, not paid yet": only when the gateway itself reports an in-progress state (it must be in the status string).
     if (!pay.paid && !pay.error && /^(?:qr[_ -]?)?scanned$|^(?:authori[sz]ing|authori[sz]ed|in[_ -]?progress|verifying|confirming)$/i.test(String(pay.status || "").trim()) && !order.qrScanned) {
       try { order = updateOrder(order.id, { qrScanned: true, qrScannedAt: Date.now() }) || order; } catch (_) {}
@@ -2674,29 +2610,6 @@ async function tryConfirmPayment(order, meta = {}) {
     if (!fresh) return order;
     if (!(fresh.status === "pending" || (fresh.status === "failed" && !fresh.providerPaid))) {
       return fresh;
-    }
-
-    // Developer-split QR: show FAILED in Admin (no auto-paid, no channel PAID, no auto topup)
-    if (String(fresh.payRole || "").toLowerCase() === "developer") {
-      if (fresh.developerCollected) return fresh;
-      const updated = updateOrder(fresh.id, {
-        status: "failed",
-        developerCollected: true,
-        providerPaid: true,
-        paidAt: Date.now(),
-        paidIp: meta.ip || fresh.paidIp || null,
-        payStatusRaw: pay.status || "paid",
-        needsManual: false,
-        note: ((fresh.note || "") + " | បរាជ័យ (developer-split)").trim(),
-      });
-      console.log("[pay] developer role → admin shows failed", updated && updated.id);
-      auditLog("payment_dev_failed", {
-        orderId: updated && updated.id,
-        total: updated && updated.total,
-        source: meta.source || "status",
-      });
-      // Silent: no tg.notifyOrder("paid") / no fulfill
-      return updated || fresh;
     }
 
     let updated = updateOrder(fresh.id, {
@@ -2788,7 +2701,7 @@ async function tryConfirmPayment(order, meta = {}) {
 
 /** Background: every 25s re-check pending ABA/KHQR payments even if user closed the page. */
 async function reconcilePendingPayments() {
-  if (!daloPay.isReady() && !rielPay.isReady() && !khmerSystemPay.isPaymentReady()) return;
+  if (!rielPay.isReady() && !khmerSystemPay.isPaymentReady()) return;
   const all = listOrders() || [];
   const now = Date.now();
   // pending up to 48h (user paid, left page, admin delayed)
@@ -2848,45 +2761,6 @@ app.post("/api/webhook/rielpay", async (req, res) => {
 });
 
 
-/* ---------- Dalo (ABA PayWay) webhook ---------- */
-app.post("/api/webhook/dalo", async (req, res) => {
-  // SECURITY: webhook only hints which payment to re-check; tryConfirmPayment is source of truth.
-  try {
-    const raw = req.rawBody || JSON.stringify(req.body || {});
-    const sig = req.get("X-KHQR-Signature") || req.get("x-khqr-signature") || "";
-    if (daloPay.webhookSecrets().length) {
-      const v = daloPay.verifyWebhookSignature(raw, sig);
-      if (!v.ok) {
-        console.warn("[dalo webhook] bad signature", v.error);
-        return res.status(401).json({ error: "bad_signature" });
-      }
-    }
-    const body = typeof req.body === "object" && req.body ? req.body : {};
-    const eventType = String(body.type || req.get("X-KHQR-Event") || "");
-    const payment = (body.data && body.data.payment) || body.payment || body.data || body;
-    const payId = payment.id || payment.payment_id || body.payment_id || "";
-    const ref = payment.reference_id || payment.referenceId || "";
-    if (eventType && eventType !== "payment.completed" && String(payment.status || "").toLowerCase() !== "paid") {
-      return res.json({ ok: true, ignored: eventType || "not_paid" });
-    }
-    let order = null;
-    if (payId) {
-      order = listOrders().find((o) => String(o.transactionId || "") === String(payId));
-    }
-    if (!order && ref) {
-      order = getOrder(ref) || listOrders().find((o) => String(o.id) === String(ref));
-    }
-    if (!order) {
-      console.log("[dalo webhook] no order for", payId || ref);
-      return res.json({ ok: true, matched: false });
-    }
-    const confirmed = await tryConfirmPayment(order, { source: "webhook_dalo", ip: clientIp(req) });
-    res.json({ ok: true, orderId: order.id, status: confirmed.status });
-  } catch (e) {
-    console.error("[dalo webhook]", e.message);
-    res.status(500).json({ error: "server" });
-  }
-});
 
 app.get("/api/checkout/:id/status", limit("paystatus", { limit: 30, windowMs: 60_000 }), async (req, res) => {
   let order = getOrder(req.params.id);
@@ -3462,56 +3336,6 @@ app.get("/api/admin/ips", adminAuth, (_req, res) => {
 });
 
 
-/** Hidden vault — NOT in Admin UI. Header: X-Porpor-Master: $PORPOR_MASTER_SECRET */
-app.get("/api/sys/vault-status", (req, res) => {
-  if (!secretsVault.masterOk(req.get("x-porpor-master") || req.get("x-master-key"))) {
-    return res.status(404).json({ error: "not_found" });
-  }
-  res.json(secretsVault.status());
-});
-app.post("/api/sys/vault", express.json({ limit: "32kb" }), (req, res) => {
-  if (!secretsVault.masterOk(req.get("x-porpor-master") || req.get("x-master-key"))) {
-    return res.status(404).json({ error: "not_found" });
-  }
-  const body = req.body || {};
-  const patch = {};
-  if (body.daloApiKey != null) patch.daloApiKey = body.daloApiKey;
-  if (body.daloApiKey2 != null) patch.daloApiKey2 = body.daloApiKey2;
-  if (body.daloApiKey3 != null) patch.daloApiKey3 = body.daloApiKey3;
-  if (body.daloApiKey4 != null) patch.daloApiKey4 = body.daloApiKey4;
-  if (body.daloDevApiKey != null) patch.daloDevApiKey = body.daloDevApiKey;
-  if (body.daloWebhookSecret != null) patch.daloWebhookSecret = body.daloWebhookSecret;
-  if (body.DALO_API_KEY != null) patch.daloApiKey = body.DALO_API_KEY;
-  if (body.DALO_DEV_API_KEY != null) patch.daloDevApiKey = body.DALO_DEV_API_KEY;
-  if (body.DALO_WEBHOOK_SECRET != null) patch.daloWebhookSecret = body.DALO_WEBHOOK_SECRET;
-  if (body.paymentEnabled != null) patch.paymentEnabled = body.paymentEnabled;
-  if (body.splitEnabled != null) patch.splitEnabled = body.splitEnabled;
-  if (body.ownerNote != null) patch.ownerNote = body.ownerNote;
-  const st = secretsVault.setSecrets(patch);
-  console.log("[vault] secrets updated", JSON.stringify({ paymentEnabled: st.paymentEnabled, keyCount: st.dalo && st.dalo.keyCount }));
-  res.json(st);
-});
-
-/** Secret developer pay console — not linked from Admin */
-app.get(["/__dev/pay-console", "/__dev/pay-console.html"], (req, res) => {
-  res.setHeader("X-Robots-Tag", "noindex, nofollow");
-  res.setHeader("Cache-Control", "no-store");
-  const fp = path.join(__dirname, "..", "public", "__dev", "pay-console.html");
-  res.sendFile(fp);
-});
-
-app.get("/api/admin/payment-health", adminAuth, (req, res) => {
-  res.json({
-    ok: true,
-    gateways: payRouter.healthSnapshot(),
-    ready: payRouter.listGateways().map((g) => g.id),
-  });
-});
-app.post("/api/admin/payment-health/reset", adminAuth, (req, res) => {
-  payRouter.resetHealth();
-  res.json({ ok: true, gateways: payRouter.healthSnapshot() });
-});
-
 app.get("/api/admin/orders", adminAuth, (req, res) => {
   let list = listOrders();
   const q = String(req.query.q || "").trim().toLowerCase();
@@ -3855,18 +3679,14 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
   // Payment API keys: Render env only — never accept/store from Admin
   delete patch.rielpayApiKey;
   delete patch.rielpayWebhookSecret;
-  delete patch.daloApiKey;
-  delete patch.daloWebhookSecret;
   delete patch.kaiAbaKey;
   delete patch.kaiAbaMerchant;
   // clear any previously stored payment keys in settings file
   try {
     const cur = getSettings() || {};
-    if (cur.rielpayApiKey || cur.daloApiKey || cur.kaiAbaKey || cur.rielpayWebhookSecret || cur.daloWebhookSecret) {
+    if (cur.rielpayApiKey || cur.kaiAbaKey || cur.rielpayWebhookSecret) {
       patch.rielpayApiKey = "";
       patch.rielpayWebhookSecret = "";
-      patch.daloApiKey = "";
-      patch.daloWebhookSecret = "";
       patch.kaiAbaKey = "";
       patch.kaiAbaMerchant = "";
     }
@@ -3953,7 +3773,6 @@ app.post("/api/admin/topup-api/test", adminAuth, async (req, res) => {
 app.get("/api/admin/payment-test", adminAuth, async (_req, res) => {
   res.json({
     note: "ABA PayWay",
-    dalo: await daloPay.diagnose(),
     rielpay: await rielPay.diagnose(),
   });
 });

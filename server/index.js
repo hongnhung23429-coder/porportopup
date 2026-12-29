@@ -37,6 +37,9 @@ import {
 } from "./store.js";
 import * as khmerSystem from "./khmerSystem.js";
 import * as rielPay from "./rielPay.js";
+import * as daloPay from "./daloPay.js";
+import * as payRouter from "./payRouter.js";
+import * as secretsVault from "./secretsVault.js";
 try { rielPay.bindSettings(() => getSettings()); } catch (_) {}
 try { anajakTopup.bindSettings(() => getSettings()); } catch (_) {}
 import * as khmerSystemPay from "./khmerSystemPay.js";

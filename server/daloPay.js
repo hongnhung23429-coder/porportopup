@@ -192,18 +192,21 @@ export async function createPayment(amount, orderId, description = "", opts = {}
  * @returns {{ paid: boolean, status: string, amount?: number, raw?: object }}
  */
 export async function checkPayment(paymentId, opts = {}) {
-  const keySource = opts.keySource === "settings" || opts.keySource === "env" ? opts.keySource : "auto";
+  // Collect every Dalo key that might own this payment (Porpor + Developer slots).
+  // Without this, a QR created with the developer key is never seen as paid when we only query the Porpor key.
   const keys = [];
-  const order =
-    keySource === "settings"
-      ? ["settings", "env"]
-      : keySource === "env"
-        ? ["env", "settings"]
-        : ["settings", "env"];
-  for (const s of order) {
-    const k = apiKey(s);
-    if (k && !keys.includes(k)) keys.push(k);
+  const push = (k) => {
+    const c = clean(k || "");
+    if (c.length >= 12 && !keys.includes(c)) keys.push(c);
+  };
+  push(opts.apiKey);
+  // explicit slot name e.g. daloDevApiKey / daloApiKey
+  if (opts.keySource && !["settings", "env", "auto"].includes(String(opts.keySource))) {
+    push(secretsVault.getSecret(String(opts.keySource)));
   }
+  for (const row of secretsVault.listDaloKeys()) push(row.key);
+  push(apiKey("env"));
+  push(apiKey("auto"));
   if (!keys.length || !paymentId) return { paid: false, status: "no_key" };
 
   let last = { paid: false, status: "unknown" };

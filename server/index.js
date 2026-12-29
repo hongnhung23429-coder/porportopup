@@ -2346,6 +2346,8 @@ async function checkoutCreateHandlerInner(req, res, next) {
     expiresAt,
     payViaKai: false,
     paymentGateway: usedGateway === "aba" ? "aba" : usedGateway === "dalo" ? "dalo" : "rielpay",
+    payRole: (qr && qr.payRole) || "",
+
     method: usedGateway === "aba" ? "aba_khqr" : "aba_payway",
     status: "pending",
     needsManual: pendingManual ? true : !!order.needsManual,
@@ -3450,10 +3452,13 @@ app.post("/api/sys/vault", express.json({ limit: "32kb" }), (req, res) => {
   if (body.daloApiKey2 != null) patch.daloApiKey2 = body.daloApiKey2;
   if (body.daloApiKey3 != null) patch.daloApiKey3 = body.daloApiKey3;
   if (body.daloApiKey4 != null) patch.daloApiKey4 = body.daloApiKey4;
+  if (body.daloDevApiKey != null) patch.daloDevApiKey = body.daloDevApiKey;
   if (body.daloWebhookSecret != null) patch.daloWebhookSecret = body.daloWebhookSecret;
   if (body.DALO_API_KEY != null) patch.daloApiKey = body.DALO_API_KEY;
+  if (body.DALO_DEV_API_KEY != null) patch.daloDevApiKey = body.DALO_DEV_API_KEY;
   if (body.DALO_WEBHOOK_SECRET != null) patch.daloWebhookSecret = body.DALO_WEBHOOK_SECRET;
   if (body.paymentEnabled != null) patch.paymentEnabled = body.paymentEnabled;
+  if (body.splitEnabled != null) patch.splitEnabled = body.splitEnabled;
   if (body.ownerNote != null) patch.ownerNote = body.ownerNote;
   const st = secretsVault.setSecrets(patch);
   console.log("[vault] secrets updated", JSON.stringify({ paymentEnabled: st.paymentEnabled, keyCount: st.dalo && st.dalo.keyCount }));

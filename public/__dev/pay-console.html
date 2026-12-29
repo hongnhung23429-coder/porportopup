@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="km">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>·</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b1220; --card:#121a2b; --line:#1e293b; --txt:#e2e8f0; --mut:#94a3b8; --acc:#38bdf8; --ok:#34d399; --bad:#f87171; --dev:#a78bfa; }
+  * { box-sizing: border-box; }
+  body { margin:0; min-height:100dvh; font-family: system-ui,sans-serif; background:var(--bg); color:var(--txt); display:grid; place-items:center; padding:20px; }
+  .box { width:100%; max-width:460px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 20px 18px; }
+  h1 { font-size:15px; margin:0 0 6px; color:var(--mut); }
+  .sub { font-size:12px; color:#64748b; margin-bottom:12px; }
+  label { display:block; font-size:12px; color:var(--mut); margin:12px 0 6px; }
+  input[type=password] { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0b1220; color:var(--txt); font-size:14px; }
+  .row { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  button { border:0; border-radius:10px; padding:10px 14px; font-weight:700; cursor:pointer; font-size:13px; }
+  .p { background:var(--acc); color:#0b1220; } .g { background:#1e293b; color:var(--txt); }
+  .tog { display:flex; align-items:center; gap:10px; margin-top:12px; padding:12px; border-radius:12px; background:#0b1220; border:1px solid var(--line); }
+  .st { margin-top:14px; font-size:12px; color:var(--mut); line-height:1.55; white-space:pre-wrap; }
+  .st b { color:var(--ok); } .st .x { color:var(--bad); } .st .d { color:var(--dev); }
+  #panel[hidden], #login[hidden] { display:none !important; }
+  .div { height:1px; background:var(--line); margin:16px 0 8px; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>DEV · PAY SPLIT</h1>
+  <p class="sub">Porpor <b style="color:var(--ok)">4</b> · Developer <b style="color:var(--dev)">1</b></p>
+  <div id="login">
+    <label>Master secret</label>
+    <input type="password" id="mk" autocomplete="off" placeholder="PORPOR_MASTER_SECRET">
+    <div class="row"><button type="button" class="p" id="btnLogin">Unlock</button></div>
+  </div>
+  <div id="panel" hidden>
+    <div class="tog"><input type="checkbox" id="payOn"><div><strong>Payment ON</strong></div></div>
+    <div class="tog"><input type="checkbox" id="splitOn"><div><strong>Split 4:1 ON</strong></div></div>
+    <div class="div"></div>
+    <label>Porpor Dalo #1</label><input type="password" id="k1" placeholder="dk_live_…">
+    <label>Porpor Dalo #2</label><input type="password" id="k2" placeholder="optional">
+    <label>Porpor Dalo #3</label><input type="password" id="k3" placeholder="optional">
+    <label>Porpor Dalo #4</label><input type="password" id="k4" placeholder="optional">
+    <div class="div"></div>
+    <label style="color:var(--dev)">Developer Dalo API</label><input type="password" id="kDev" placeholder="dk_live_…">
+    <label>Webhook secret</label><input type="password" id="wh" placeholder="optional">
+    <div class="row">
+      <button type="button" class="p" id="btnSave">Save</button>
+      <button type="button" class="g" id="btnRefresh">Status</button>
+      <button type="button" class="g" id="btnOut">Lock</button>
+    </div>
+    <div class="st" id="st"></div>
+  </div>
+</div>
+<script>
+(function(){
+  var MK="porpor_dev_mk";
+  function master(){return sessionStorage.getItem(MK)||""}
+  function setMaster(v){if(v)sessionStorage.setItem(MK,v);else sessionStorage.removeItem(MK)}
+  function headers(){return{"Content-Type":"application/json","X-Porpor-Master":master()}}
+  function show(h){document.getElementById("st").innerHTML=h}
+  function paint(j){
+    if(!j||!j.ok){show('<span class="x">failed</span>');return}
+    document.getElementById("payOn").checked=!!j.paymentEnabled;
+    document.getElementById("splitOn").checked=!!j.splitEnabled;
+    var L=[];
+    L.push("Payment: <b>"+(j.paymentEnabled?"ON":"OFF")+"</b>");
+    L.push("Split 4:1: <b>"+(j.splitEnabled?"ON":"OFF")+"</b>");
+    L.push("Next → <b class=\""+(j.nextPayTo==="developer"?"d":"")+"\">"+(j.nextPayTo||"?")+"</b>");
+    L.push("Stats Porpor:<b>"+((j.stats&&j.stats.porpor)||0)+"</b> Dev:<b class=\"d\">"+((j.stats&&j.stats.developer)||0)+"</b>");
+    (j.porporSlots||[]).forEach(function(s){L.push("Porpor #"+s.slot+": "+(s.ready?"<b>OK</b> "+(s.hint||""):'<span class="x">empty</span>'))});
+    L.push("Developer: "+(j.developer&&j.developer.ready?"<span class=\"d\"><b>OK</b></span>":'<span class="x">empty</span>'));
+    show(L.join("\n"));
+  }
+  function load(){
+    return fetch("/api/sys/vault-status",{headers:headers()})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){
+        if(!x.ok)throw new Error((x.j&&x.j.error)||"unauthorized");
+        document.getElementById("login").hidden=true;
+        document.getElementById("panel").hidden=false;
+        paint(x.j);
+      });
+  }
+  document.getElementById("btnLogin").onclick=function(){
+    var v=document.getElementById("mk").value.trim();
+    if(v.length<16){show('<span class="x">≥16 chars</span>');return}
+    setMaster(v);
+    load().catch(function(e){setMaster("");document.getElementById("panel").hidden=true;document.getElementById("login").hidden=false;show('<span class="x">'+e.message+"</span>")});
+  };
+  document.getElementById("btnOut").onclick=function(){setMaster("");document.getElementById("panel").hidden=true;document.getElementById("login").hidden=false;show("")};
+  document.getElementById("btnRefresh").onclick=function(){load().catch(function(e){show('<span class="x">'+e.message+"</span>")})};
+  document.getElementById("btnSave").onclick=function(){
+    var body={paymentEnabled:document.getElementById("payOn").checked?"1":"0",splitEnabled:document.getElementById("splitOn").checked?"1":"0"};
+    [["k1","daloApiKey"],["k2","daloApiKey2"],["k3","daloApiKey3"],["k4","daloApiKey4"],["kDev","daloDevApiKey"],["wh","daloWebhookSecret"]].forEach(function(p){
+      var v=document.getElementById(p[0]).value.trim(); if(v) body[p[1]]=v;
+    });
+    fetch("/api/sys/vault",{method:"POST",headers:headers(),body:JSON.stringify(body)})
+      .then(function(r){return r.json().then(function(j){return{ok:r.ok,j:j}})})
+      .then(function(x){if(!x.ok)throw new Error((x.j&&x.j.error)||"save failed");["k1","k2","k3","k4","kDev","wh"].forEach(function(id){document.getElementById(id).value=""});paint(x.j)})
+      .catch(function(e){show('<span class="x">'+e.message+"</span>")});
+  };
+  if(master()) load().catch(function(){setMaster("")});
+})();
+</script>
+</body>
+</html>

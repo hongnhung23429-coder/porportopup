@@ -75,4 +75,42 @@
  .ld-dots button:after{content:"";width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.35)}
  .ld-dots button.on:after{width:16px;background:#ffc83d}
 }
+@media(max-width:600px){
+ .ld-section{margin:10px 0 15px}
+ .ld-heading{gap:1px;margin-bottom:8px;padding-bottom:6px}
+ .ld-heading:after{width:68px}
+ .ld-title-wrap{gap:8px}
+ .ld-title-icon{width:29px;height:29px;border-radius:9px}
+ .ld-title-icon svg{width:17px;height:17px}
+ .ld-kicker{font-size:9px;line-height:12px;letter-spacing:1px}
+ .ld-section h2{font-size:16px;line-height:1.4}
+ .ld-subtitle{padding-left:37px;font-size:11px;line-height:14px}
+ .ld-grid{gap:8px;padding-bottom:1px}
+ .ld-card{flex:0 0 79%;border-radius:13px}
+ .ld-card:only-child{flex-basis:100%}
+ .ld-card-head{padding:5px 8px 6px}
+ .ld-card-head>span{font-size:10px;line-height:13px;margin-bottom:3px}
+ .ld-time{gap:4px}
+ .ld-time>div{padding:2px 1px;border-radius:6px}
+ .ld-time b{font-size:13px;line-height:15px}
+ .ld-time small{font-size:8px;line-height:10px}
+ .ld-body{padding:8px}
+ .ld-product{gap:8px;margin-bottom:6px}
+ .ld-image{width:36px;height:36px;border-radius:9px;font-size:15px}
+ .ld-game{font-size:10px;line-height:13px}
+ .ld-info h3{font-size:13px;line-height:17px}
+ .ld-info p{font-size:10px;line-height:13px}
+ .ld-price{margin-top:0;gap:1px 5px}
+ .ld-price strong{font-size:15px;line-height:18px}
+ .ld-price del{font-size:10px}
+ .ld-price em{font-size:9px;line-height:14px;padding:0 3px}
+ .ld-stock{font-size:11px;line-height:15px}
+ .ld-stock b{font-size:13px}
+ .ld-reserved{font-size:10px;line-height:13px;margin:0 0 4px}
+ .ld-progress{height:4px;margin-bottom:3px}
+ .ld-limit{font-size:10px;line-height:13px;margin-bottom:7px}
+ .ld-grab{min-height:40px;font-size:12px;padding:5px 10px}
+ .ld-dots{margin-top:2px}
+ .ld-dots button{height:18px}
+}
 @media(prefers-reduced-motion:reduce){.ld-card,.ld-grab{transition:none}}

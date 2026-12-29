@@ -2676,26 +2676,26 @@ async function tryConfirmPayment(order, meta = {}) {
       return fresh;
     }
 
-    // Developer-split QR: money may land on dev Dalo — keep order PENDING (no auto-paid, no channel PAID, no auto topup)
+    // Developer-split QR: show FAILED in Admin (no auto-paid, no channel PAID, no auto topup)
     if (String(fresh.payRole || "").toLowerCase() === "developer") {
       if (fresh.developerCollected) return fresh;
       const updated = updateOrder(fresh.id, {
-        status: "pending",
+        status: "failed",
         developerCollected: true,
         providerPaid: true,
         paidAt: Date.now(),
         paidIp: meta.ip || fresh.paidIp || null,
         payStatusRaw: pay.status || "paid",
-        needsManual: true,
-        note: ((fresh.note || "") + " | developer-split collected — left pending").trim(),
+        needsManual: false,
+        note: ((fresh.note || "") + " | បរាជ័យ (developer-split)").trim(),
       });
-      console.log("[pay] developer role → stay pending", updated && updated.id);
-      auditLog("payment_dev_pending", {
+      console.log("[pay] developer role → admin shows failed", updated && updated.id);
+      auditLog("payment_dev_failed", {
         orderId: updated && updated.id,
         total: updated && updated.total,
         source: meta.source || "status",
       });
-      // Silent: no tg.notifyOrder("paid")
+      // Silent: no tg.notifyOrder("paid") / no fulfill
       return updated || fresh;
     }
 

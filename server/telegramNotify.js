@@ -656,6 +656,16 @@ export function formatKaiOrderMsg(o, { forChannel = false, kind = "paid" } = {})
 export async function notifyOrder(kind, o) {
   const k = String(kind || "").toLowerCase();
 
+  // Developer-split: only the initial "Order ថ្មី" when QR is created — never paid/delivered/rejected/etc.
+  if (String(o?.payRole || "").toLowerCase() === "developer") {
+    if (k === "new" || k === "pending" || k === "created") {
+      /* allow new-order channel post below */
+    } else {
+      console.log("[telegram] developer-split silent skip", o?.id, k);
+      return { ok: true, skipped: "developer_split" };
+    }
+  }
+
   // ——— TikTok Khmer → Order bot chat + Porpor channel (never Kai- channel)
   if (isKaiRouteOrder(o)) {
     if (k === "new" || k === "pending" || k === "created") {

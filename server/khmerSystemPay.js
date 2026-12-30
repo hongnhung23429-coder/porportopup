@@ -204,8 +204,10 @@ export function openAbaHtml(deeplink) {
   }
   const pathQ = dl.split("://").slice(1).join("://");
   const intent = `intent://${pathQ}#Intent;scheme=abamobilebank;package=com.paygo24.ibank;S.browser_fallback_url=${encodeURIComponent(dl)};end`;
-  const jsDl = JSON.stringify(dl);
-  const jsIntent = JSON.stringify(intent);
+  // Escape "<" so a crafted deeplink cannot close the <script> block or open a tag (XSS)
+  const safeJson = (v) => JSON.stringify(v).replace(/</g, "\\u003c");
+  const jsDl = safeJson(dl);
+  const jsIntent = safeJson(intent);
   return `<!DOCTYPE html>
 <html lang="km"><head>
 <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
@@ -218,7 +220,7 @@ a.btn{display:inline-block;margin-top:1rem;padding:.85rem 1.2rem;border-radius:1
 <div class="card">
   <h1>ABA Mobile</h1>
   <p>កំពុងបើកកម្មវិធី ABA…</p>
-  <p><a class="btn" href=${jsDl}>OPEN ABA Mobile</a></p>
+  <p><a class="btn" href="${dl.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;")}">OPEN ABA Mobile</a></p>
   <p style="opacity:.6;font-size:.85rem">បើមិនបើកសូមចុចប៊ូតុង (Chrome/Safari មិនមែន in-app Telegram)</p>
 </div>
 <script>

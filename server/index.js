@@ -183,15 +183,36 @@ app.use(softBotGate);
 // Layer: concurrent connections + site-wide flood (HTML/static/API)
 app.use(concurrencyGuard({ max: 30 }));
 app.use(siteShield({ perMin: 180, burst: 40, burstMs: 5_000 }));
-app.use(
-  express.json({
-    limit: "50mb" /* backups with upload images */,
-    // keep the exact bytes of webhook bodies so HMAC signatures can be verified
-    verify: (req, _res, buf) => {
-      if (String(req.url || "").startsWith("/api/webhook/")) req.rawBody = buf.toString("utf8");
-    },
-  }),
-);
+const jsonVerify = (req, _res, buf) => {
+  // keep the exact bytes of webhook bodies so HMAC signatures can be verified
+  if (String(req.url || "").startsWith("/api/webhook/")) req.rawBody = buf.toString("utf8");
+};
+const defaultJson = express.json({ limit: "1mb", verify: jsonVerify });
+const restoreJson = express.json({ limit: "50mb" /* backups with upload images */, verify: jsonVerify });
+const catalogJson = express.json({ limit: "10mb", verify: jsonVerify });
+const earlyCookieParser = cookieParser();
+// Admin routes that save whole catalogs (descriptions, guides, and image URLs).
+const bulkCatalogRoutes = new Set([
+  "/api/admin/settings",
+  "/api/admin/local-products",
+  "/api/admin/kt-selection",
+  "/api/admin/b2g-selection",
+  "/api/admin/fox-selection",
+  "/api/admin/anajak-selection",
+]);
+app.use((req, res, next) => {
+  const p = (req.path || "/").toLowerCase().replace(/\/+$/, "");
+  let large = null;
+  if (req.method === "POST" && p === "/api/admin/restore") large = restoreJson;
+  else if (req.method === "PUT" && bulkCatalogRoutes.has(p)) large = catalogJson;
+  if (!large || !req.is("application/json")) return defaultJson(req, res, next);
+  earlyCookieParser(req, res, (err) => {
+    if (err) return next(err);
+    const token = req.cookies?.porpor_admin || req.headers["x-admin-token"];
+    const parser = validSession(token) ? large : defaultJson;
+    parser(req, res, next);
+  });
+});
 // Origin lock (opt-in): when CF_ORIGIN_SECRET is set, only requests carrying the matching
 // X-Origin-Secret header (added by a Cloudflare Transform Rule) are served, so attackers who find the
 // *.onrender.com URL cannot bypass Cloudflare. Health check and payment webhooks stay reachable.
@@ -1770,7 +1791,9 @@ fetch('/api/auth/telegram',{method:'POST',credentials:'include',headers:{'Conten
       const host = (req.headers["x-forwarded-host"] || req.get("host") || "").toString().split(",")[0].trim();
       if (u.host === host || u.hostname.endsWith("porportopup.com")) {
         u.searchParams.set("tg_login", "ok");
-        dest = u.pathname + u.search + u.hash;
+        const pathDest = u.pathname + u.search + u.hash;
+        // Never allow a protocol-relative path ("//evil.com" or "/\evil.com") to leave the site
+        dest = /^\/($|[^\/\\])/.test(pathDest) ? pathDest : "/?tg_login=ok";
       }
     }
   } catch {}
@@ -2012,7 +2035,8 @@ async function checkoutCreateHandlerInner(req, res, next) {
   if (idemRaw) {
     const hit = checkoutIdem.get(`${clientIp(req)}:${idemRaw}`);
     const prev = hit ? getOrder(hit.orderId) : null;
-    if (!dealId && prev && !prev.dealId && prev.status === "pending" && prev.qrImage) {
+    // Only the browser/Telegram user that created the order may get it back (shared IPs must not leak orders)
+    if (!dealId && prev && !prev.dealId && prev.status === "pending" && prev.qrImage && orderOwnedBy(req, prev)) {
       return res.json({
         order: publicOrder(prev),
         payment: {
@@ -3148,7 +3172,7 @@ app.post("/api/admin/login", limit("login", { limit: 10, windowMs: 60_000 }), li
     ok: true,
     expires,
     csrf,
-    token,
+    // Session token stays in the httpOnly cookie only (not readable by scripts)
     weakPassword: isWeakAdminPassword(ADMIN_PASSWORD),
     totpEnabled: adminTotpEnabled(),
   });

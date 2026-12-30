@@ -34,8 +34,21 @@ function isShortTikTok(url) {
     || /\/\/(vm|vt)\.tiktok\.com\//i.test(url);
 }
 
+/** Only real TikTok hosts may be fetched (blocks SSRF via look-alike URLs such as https://evil.example/?tiktok.com). */
+function isTikTokHost(raw) {
+  try {
+    const u = new URL(cleanUrl(raw));
+    if (u.protocol !== "https:" && u.protocol !== "http:") return false;
+    const h = u.hostname.toLowerCase();
+    return h === "tiktok.com" || h.endsWith(".tiktok.com");
+  } catch {
+    return false;
+  }
+}
+
 async function resolveRedirect(url, maxHops = 6) {
   let current = cleanUrl(url);
+  if (!isTikTokHost(current)) return current;
   for (let i = 0; i < maxHops; i++) {
     try {
       const r = await fetch(current, {
@@ -49,7 +62,9 @@ async function resolveRedirect(url, maxHops = 6) {
       });
       const loc = r.headers.get("location");
       if (loc && [301, 302, 303, 307, 308].includes(r.status)) {
-        current = loc.startsWith("http") ? loc : new URL(loc, current).href;
+        const nextHop = loc.startsWith("http") ? loc : new URL(loc, current).href;
+        if (!isTikTokHost(nextHop)) return current;
+        current = nextHop;
         continue;
       }
       // some short links return 200 with meta refresh
@@ -60,6 +75,7 @@ async function resolveRedirect(url, maxHops = 6) {
         if (meta && meta[1]) {
           const next = meta[1].startsWith("http") ? meta[1] : new URL(meta[1], current).href;
           if (next !== current) {
+            if (!isTikTokHost(next)) return current;
             current = next;
             continue;
           }
@@ -161,18 +177,35 @@ function parseTikTokEmbedded(html) {
 }
 
 async function fetchPageHtml(pageUrl) {
+  if (!isTikTokHost(pageUrl)) return "";
   try {
-    const r = await fetch(pageUrl, {
-      headers: {
-        "User-Agent": UA,
-        Accept: "text/html,application/xhtml+xml",
-        "Accept-Language": "en-US,en;q=0.9",
-      },
-      signal: AbortSignal.timeout(14000),
-      redirect: "follow",
-    });
-    if (!r.ok) return "";
-    return (await r.text()).slice(0, 350000);
+    const signal = AbortSignal.timeout(14000);
+    let current = cleanUrl(pageUrl);
+    // Check every redirect before fetching it, so no request goes outside TikTok.
+    for (let hop = 0; hop <= 6; hop++) {
+      const r = await fetch(current, {
+        headers: {
+          "User-Agent": UA,
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Language": "en-US,en;q=0.9",
+        },
+        signal,
+        redirect: "manual",
+      });
+      if ([301, 302, 303, 307, 308].includes(r.status)) {
+        const loc = r.headers.get("location");
+        try { await r.body?.cancel(); } catch {}
+        if (!loc) return "";
+        const next = new URL(loc, current);
+        if ((next.protocol !== "https:" && next.protocol !== "http:") ||
+            !(next.hostname === "tiktok.com" || next.hostname.endsWith(".tiktok.com"))) return "";
+        current = next.href;
+        continue;
+      }
+      if (!r.ok) return "";
+      return (await r.text()).slice(0, 350000);
+    }
+    return "";
   } catch (e) {
     console.warn("[tiktok] page fetch", e.message);
     return "";
@@ -194,7 +227,7 @@ async function fetchMetaImages(pageUrl) {
 
 export async function lookupTikTokLink(rawUrl) {
   const inputUrl = cleanUrl(rawUrl);
-  if (!inputUrl || !/tiktok\.com/i.test(inputUrl)) {
+  if (!inputUrl || !isTikTokHost(inputUrl)) {
     return {
       valid: false,
       inputUrl: inputUrl || "",

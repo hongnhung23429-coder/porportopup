@@ -352,12 +352,17 @@ export function deleteOrder(id) {
   return before !== db.orders.length;
 }
 
+function sessionKey(token) {
+  return "sha256:" + crypto.createHash("sha256").update(String(token)).digest("hex");
+}
+
 export function createSession() {
   const db = read();
   const token = crypto.randomBytes(24).toString("hex");
   const expires = Date.now() + 1000 * 60 * 60 * 12;
   db.sessions = db.sessions || {};
-  db.sessions[token] = { expires };
+  // Store only a hash of the session token, so a leaked db.json/backup cannot be replayed as a login
+  db.sessions[sessionKey(token)] = { expires };
   // prune old
   for (const [k, v] of Object.entries(db.sessions)) {
     if (v.expires < Date.now()) delete db.sessions[k];
@@ -369,15 +374,15 @@ export function createSession() {
 export function validSession(token) {
   if (!token) return false;
   const db = read();
-  const s = db.sessions?.[token];
+  const s = db.sessions?.[sessionKey(token)];
   if (!s || s.expires < Date.now()) return false;
   return true;
 }
 
 export function destroySession(token) {
   const db = read();
-  if (db.sessions?.[token]) {
-    delete db.sessions[token];
+  if (db.sessions?.[sessionKey(token)]) {
+    delete db.sessions[sessionKey(token)];
     write(db);
   }
 }

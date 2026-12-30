@@ -21,7 +21,7 @@
     return d.toLocaleString("en-GB", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
   }
   function support() {
-    var a = document.querySelector('footer a[href*="t.me/"]');
+    var a = document.querySelector('footer a[href*="t.me/"]:not([data-telegram-channel])');
     return (a && a.href) || "https://t.me/kairozen_support";
   }
   function cell(k, v, cls) { return v ? '<div class="' + (cls || "") + '"><span>' + k + "</span><b>" + E(v) + "</b></div>" : ""; }

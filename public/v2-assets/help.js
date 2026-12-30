@@ -68,7 +68,7 @@
   try { lang = localStorage.getItem("v2lang") === "en" ? "en" : "km"; } catch (e) {}
   var q = "", cat = -1, GI = ["cart", "card", "bolt", "user"], ALL = { km: "ទាំងអស់", en: "All" };
 
-  function tgHref() { var a = document.querySelector('footer a[href*="t.me/"]'); return (a && a.href) || "https://t.me/kairozen_support"; }
+  function tgHref() { var a = document.querySelector('footer a[href*="t.me/"]:not([data-telegram-channel])'); return (a && a.href) || "https://t.me/kairozen_support"; }
   function openChat() { var l = document.querySelector('[data-support-contact="livechat"]'); if (l) l.click(); else window.dispatchEvent(new Event("pp-open-livechat")); }
   function hl(s) {
     var t = E(s); if (!q) return t;

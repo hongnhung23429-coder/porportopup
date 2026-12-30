@@ -99,6 +99,12 @@ export default function SettingsAdmin() {
 
   async function save(e) {
     e?.preventDefault();
+    const channel = String(form.telegramChannelUrl ?? "").trim();
+    if (channel && !/^(@[A-Za-z0-9_]{4,32}|https:\/\/t\.me\/([A-Za-z0-9_]{4,32}|\+[A-Za-z0-9_-]{5,100})\/?)$/i.test(channel)) {
+      pickTab("general");
+      toast("តំណ Channel មិនត្រឹមត្រូវ។ សូមប្រើ https://t.me/…", "bad");
+      return;
+    }
     setSaving(true);
     try {
       const payload = {
@@ -194,6 +200,28 @@ export default function SettingsAdmin() {
         <Field label="តំណ Messenger (ជំនួយ)" hint="ទុកទទេ = លាក់ប៊ូតុង Messenger">
           <input value={form.messenger || ""} onChange={(e) => set("messenger", e.target.value)} placeholder="https://m.me/…" />
         </Field>
+      </section>
+      <section className="ad-card" id="set-channel" style={{ marginTop: 16 }}>
+        <h2>Channel Telegram សម្រាប់អតិថិជន</h2>
+        <p className="ad-hint" style={{ marginBottom: 12 }}>
+          បង្ហាញជាប៊ូតុងអណ្តែតនៅទំព័រដើម ម៉ឺនុយ និងផ្នែកខាងក្រោមនៃគេហទំព័រ។ មិនប៉ះពាល់ដល់ Telegram ជំនួយទេ។
+        </p>
+        <Field label="តំណ Channel Telegram" hint="ទុកទទេ = ប្រើ https://t.me/PORPORROBUX">
+          <input
+            value={form.telegramChannelUrl ?? "https://t.me/PORPORROBUX"}
+            maxLength={150}
+            placeholder="https://t.me/PORPORROBUX"
+            onChange={(e) => set("telegramChannelUrl", e.target.value)}
+          />
+        </Field>
+        <div style={{ display: "flex", gap: 10, alignItems: "center", marginTop: 12 }}>
+          <Switch
+            checked={form.telegramChannelEnabled !== false}
+            onChange={(v) => set("telegramChannelEnabled", v)}
+            label="បង្ហាញ Channel Telegram"
+          />
+          <span>បង្ហាញ Channel នៅលើគេហទំព័រ</span>
+        </div>
       </section>
       </div>
 

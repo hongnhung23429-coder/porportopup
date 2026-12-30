@@ -19,6 +19,9 @@ const DEFAULT_SETTINGS = {
   taglineKm: "ហាងហ្គេមព្រីមៀម",
   taglineEn: "PREMIUM GAME STORE",
   telegram: "https://t.me/kairozen_support",
+  /** Public Telegram news channel — separate from customer support */
+  telegramChannelUrl: "https://t.me/PORPORROBUX",
+  telegramChannelEnabled: true,
   /** Messenger support link shown in the storefront support widget (Admin → Settings) */
   messenger: "https://m.me/966156173243491",
   /** Telegram Login Widget — can set in Admin (env TELEGRAM_* still overrides if set) */
@@ -200,6 +203,18 @@ export function clearDiskSecretsWhenEnvSet() {
   }
 }
 
+export const DEFAULT_TELEGRAM_CHANNEL = "https://t.me/PORPORROBUX";
+/** Accept public Telegram usernames and private invite links only. */
+export function normalizeTelegramChannel(value) {
+  if (typeof value !== "string") return "";
+  let v = value.trim();
+  if (!v) return DEFAULT_TELEGRAM_CHANNEL;
+  if (/^@[A-Za-z0-9_]{4,32}$/.test(v)) return "https://t.me/" + v.slice(1);
+  const m = /^https:\/\/t\.me\/([A-Za-z0-9_]{4,32}|\+[A-Za-z0-9_-]{5,100})\/?$/i.exec(v);
+  if (!m) return "";
+  return "https://t.me/" + m[1];
+}
+
 export function getSettings() {
   const db = read();
   const merged = { ...DEFAULT_SETTINGS, ...db.settings };
@@ -217,6 +232,8 @@ export function getSettings() {
       !/t\.me\/kairozen_support\/?$/i.test(tg);
     if (isBad) merged.telegram = SUPPORT_TG;
   }
+  merged.telegramChannelUrl = normalizeTelegramChannel(merged.telegramChannelUrl) || DEFAULT_TELEGRAM_CHANNEL;
+  merged.telegramChannelEnabled = merged.telegramChannelEnabled !== false;
   if (Number(merged.tickerSoldBase) === 4000) merged.tickerSoldBase = 0;
   return merged;
 }

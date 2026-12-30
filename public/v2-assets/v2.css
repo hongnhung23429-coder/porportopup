@@ -987,3 +987,83 @@ img:not(.qr-img){-webkit-user-drag:none;user-drag:none;-webkit-user-select:none;
 .saved-ids .sv{display:inline-flex;border:1.5px solid #bfdbfe;background:#eff6ff;border-radius:999px;overflow:hidden}
 .saved-ids .sv button{border:0;background:none;font:600 12.5px/1 inherit;font-family:inherit;color:#1e3a8a;padding:8px 10px;cursor:pointer;max-width:62vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .saved-ids .sv .sv-x{padding:8px 10px 8px 4px;color:#64748b;font-size:15px}
+
+/* Public Telegram channel — footer, mobile menu and floating homepage control */
+a.ppc-footer:focus-visible,a.ppc-menu:focus-visible{outline:3px solid #ffc83d;outline-offset:3px}
+footer.foot .cols a.ppc-footer svg,.dr-nav a.ppc-menu svg{filter:none;flex:none}
+footer.foot .cols a.ppc-footer{display:inline-flex;align-items:center;gap:8px;max-width:100%;margin:3px 0 12px;padding:8px 12px;border:1px solid rgba(125,211,252,.5);border-radius:12px;background:linear-gradient(110deg,#1d4ed8,#0279b8);color:#fff;font-size:13px;font-weight:600;line-height:1.4;text-decoration:none;box-shadow:0 3px 10px rgba(3,10,55,.18)}
+footer.foot .cols a.ppc-footer:hover{border-color:#ffc83d;background:linear-gradient(110deg,#2563eb,#0284c7);text-decoration:none}
+footer.foot .cols a.ppc-footer svg{width:18px;height:18px;display:block;stroke:none}
+footer.foot .cols a.ppc-footer svg:last-child{width:13px;height:13px;stroke:currentColor}
+footer.foot .cols a.ppc-footer svg:last-child path{fill:none}
+.dr-nav a.ppc-menu{margin:8px 0;padding:11px 12px;background:linear-gradient(110deg,#1d4ed8,#0279b8);border:1px solid rgba(125,211,252,.5);color:#fff}
+.dr-nav a.ppc-menu svg{width:26px;height:26px;fill:currentColor;stroke:none}
+.dr-nav a.ppc-menu>span{display:flex;flex-direction:column;min-width:0}
+.dr-nav a.ppc-menu b{font-size:14px;line-height:1.4}
+.dr-nav a.ppc-menu small{font-size:12px;line-height:1.5;color:#e0f2fe;overflow-wrap:anywhere}
+[data-telegram-channel][hidden]{display:none!important}
+
+/* Homepage floating Telegram channel bar */
+body{--ppcf-height:64px;--ppcf-bottom:calc(16px + env(safe-area-inset-bottom,0px));--ppcf-stack:calc(var(--ppcf-height) + var(--ppcf-bottom) + 12px)}
+.ppcf{position:fixed;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px));bottom:var(--ppcf-bottom);z-index:34;max-width:520px;height:var(--ppcf-height);margin:0 auto;display:flex;align-items:center;gap:2px;padding:8px 5px 8px 9px;overflow:hidden;isolation:isolate;border:1px solid rgba(255,211,105,.58);border-radius:20px;background:radial-gradient(ellipse at 0% 0%,rgba(56,189,248,.28),transparent 48%),linear-gradient(115deg,rgba(9,24,91,.94) 0%,rgba(19,48,145,.94) 52%,rgba(12,32,112,.94) 100%);-webkit-backdrop-filter:blur(18px) saturate(140%);backdrop-filter:blur(18px) saturate(140%);box-shadow:0 12px 32px rgba(1,6,35,.46),0 2px 8px rgba(1,6,35,.25),inset 0 1px 0 rgba(255,255,255,.22),inset 0 0 18px rgba(96,165,250,.12);color:#fff;font-family:Lexend,"Kdam Thmor Pro",system-ui,sans-serif;visibility:hidden;opacity:0;pointer-events:none}
+.ppcf::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:linear-gradient(110deg,transparent 32%,rgba(255,255,255,.12) 48%,transparent 64%);transform:translateX(-120%);animation:ppcfShine 6s ease-in-out 1.6s infinite both}
+.ppcf.ppcf-entered{visibility:visible;opacity:1;pointer-events:auto;animation:ppcfEnter .48s cubic-bezier(.2,.8,.2,1) both}
+.ppcf[hidden]{display:none!important}
+.ppcf *{box-sizing:border-box}
+.ppcf .ppcf-link{position:relative;z-index:1;display:flex;align-items:center;gap:11px;flex:1;min-width:0;height:100%;color:#fff;text-decoration:none;border-radius:13px}
+.ppcf-badge{position:relative;display:grid;place-items:center;width:44px;height:44px;flex:none;border:1px solid rgba(186,230,253,.85);border-radius:50%;background:radial-gradient(circle at 30% 20%,#7dd3fc 0%,#38bdf8 12%,#3b82f6 40%,#1d4ed8 78%,#172f9e 100%);box-shadow:0 4px 10px rgba(2,8,45,.4),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -3px 5px rgba(15,35,130,.55);animation:ppcfPulse 3.4s ease-in-out 1.5s infinite}
+.ppcf svg{display:block;flex:none;filter:none}
+.ppcf-badge svg{width:29px;height:29px;transform:translate(-1px,0);filter:drop-shadow(0 2px 1px rgba(8,35,120,.45))}
+.ppcf-copy{display:flex;flex-direction:column;justify-content:center;min-width:0;flex:1;gap:0}
+.ppcf-title,.ppcf-sub{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.ppcf-title{font-size:14px;font-weight:700;line-height:1.65;color:#fff;letter-spacing:0}
+.ppcf-sub{font-size:11px;font-weight:400;line-height:1.6;color:#c1d3f5}
+.ppcf-join{display:inline-flex;align-items:center;justify-content:center;gap:5px;flex:none;min-height:36px;padding:6px 12px 6px 14px;border:1px solid #ffe69a;border-radius:12px;background:linear-gradient(180deg,#fff0ad 0%,#ffda65 35%,#ffc53a 100%);color:#172554;font-size:13px;font-weight:700;line-height:1;white-space:nowrap;box-shadow:0 2px 0 #b9810e,0 4px 9px rgba(2,8,45,.25),inset 0 1px 0 #fff8d8;transition:transform .16s ease,background .16s ease,box-shadow .16s ease}
+.ppcf .ppcf-arrow{width:15px;height:15px;transition:transform .16s ease}
+.ppcf .ppcf-link:hover .ppcf-join{transform:translateY(-1px);background:linear-gradient(180deg,#fff7ca,#ffe16f 40%,#ffce48);box-shadow:0 3px 0 #b9810e,0 5px 12px rgba(2,8,45,.3),inset 0 1px 0 #fff8d8}
+.ppcf .ppcf-link:hover .ppcf-arrow{transform:translateX(2px)}
+.ppcf .ppcf-link:active .ppcf-join{transform:translateY(2px) scale(.97);box-shadow:0 0 0 #b9810e,inset 0 1px 2px rgba(120,75,0,.2)}
+.ppcf .ppcf-x{position:relative;z-index:1;display:grid;place-items:center;width:27px;height:36px;flex:none;padding:0;margin:0;border:0;border-radius:10px;background:transparent;color:rgba(219,231,255,.62);cursor:pointer;transition:color .16s,background .16s}
+.ppcf .ppcf-x:hover{color:#fff;background:rgba(255,255,255,.1)}
+.ppcf .ppcf-x:active{background:rgba(255,255,255,.17)}
+.ppcf .ppcf-close-icon{width:15px;height:15px}
+.ppcf .ppcf-link:focus-visible,.ppcf .ppcf-x:focus-visible{outline:2px solid #ffe08a;outline-offset:-2px;border-radius:12px}
+
+body.ppcf-active .to-top{bottom:var(--ppcf-stack)}
+body.ppcf-active .xm-tog{bottom:calc(var(--ppcf-stack) + 58px)}
+body.ppcf-active .xm-toast{bottom:calc(var(--ppcf-stack) + 58px)}
+
+@media(max-width:767px){
+ body.ppcf-active a.chat{bottom:var(--ppcf-stack)}
+ body.ppcf-active #cw{bottom:calc(var(--ppcf-stack) + 70px);max-height:calc(100dvh - var(--ppcf-stack) - 100px)}
+}
+@media(max-width:640px){
+ body{--ppcf-height:60px;--ppcf-bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+ .ppcf{padding:7px 3px 7px 8px;border-radius:18px}
+ .ppcf .ppcf-link{gap:9px}
+ .ppcf-badge{width:40px;height:40px}
+ .ppcf-badge svg{width:27px;height:27px}
+ .ppcf-title{font-size:12.2px;line-height:1.65}
+ .ppcf-copy{padding-right:3px}
+ .ppcf-sub{font-size:10.5px;line-height:1.6}
+ .ppcf-join{min-height:34px;padding:5px 9px 5px 11px;gap:3px;border-radius:11px;font-size:12px}
+ .ppcf .ppcf-arrow{width:14px;height:14px}
+ .ppcf .ppcf-x{width:25px}
+}
+@media(max-width:350px){
+ .ppcf{padding-left:7px}
+ .ppcf .ppcf-link{gap:7px}
+ .ppcf-badge{width:36px;height:36px}
+ .ppcf-badge svg{width:25px;height:25px}
+ .ppcf-title{font-size:11.5px}
+ .ppcf-sub{font-size:10px}
+ .ppcf-join{padding:5px 7px 5px 9px}
+ .ppcf .ppcf-x{width:23px}
+}
+@keyframes ppcfEnter{from{opacity:0;transform:translateY(calc(100% + 24px))}to{opacity:1;transform:translateY(0)}}
+@keyframes ppcfShine{0%,65%{transform:translateX(-120%)}90%,100%{transform:translateX(120%)}}
+@keyframes ppcfPulse{0%,100%{box-shadow:0 4px 10px rgba(2,8,45,.4),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -3px 5px rgba(15,35,130,.55),0 0 0 0 rgba(125,211,252,0)}50%{box-shadow:0 4px 10px rgba(2,8,45,.4),inset 0 2px 2px rgba(255,255,255,.65),inset 0 -3px 5px rgba(15,35,130,.55),0 0 0 3px rgba(125,211,252,.3)}}
+@media(prefers-reduced-motion:reduce){
+ .ppcf,.ppcf *,.ppcf::before,.ppcf.ppcf-entered{animation:none!important;transition:none!important}
+ .ppcf .ppcf-link:hover .ppcf-join,.ppcf .ppcf-link:active .ppcf-join,.ppcf .ppcf-link:hover .ppcf-arrow{transform:none}
+}

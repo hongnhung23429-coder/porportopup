@@ -21,6 +21,7 @@ import {
   stats,
   updateOrder,
   updateSettings,
+  normalizeTelegramChannel,
   validSession,
   getGiftStock,
   stockSummary,
@@ -932,6 +933,8 @@ app.get("/api/settings", (_req, res) => {
     taglineKm: s.taglineKm,
     taglineEn: s.taglineEn,
     telegram: s.telegram,
+    telegramChannelUrl: s.telegramChannelUrl,
+    telegramChannelEnabled: s.telegramChannelEnabled !== false,
     messenger: s.messenger || "",
     announcementKm: s.announcementKm,
     announcementEn: s.announcementEn,
@@ -3827,7 +3830,7 @@ app.get("/api/admin/pay-rotate", adminAuth, (_req, res) => {
 app.put("/api/admin/settings", adminAuth, (req, res) => {
   const body = req.body || {};
   const allowed = [
-    "siteName", "taglineKm", "taglineEn", "telegram", "messenger", "announcementKm", "announcementEn", "welcomePopup", "popularGames", "kaiBotToken", "kaiOrderBotToken", "kaiBotUsername", "kaiChatId", "kaiChannelId", "kaiRouteGames", "kaiAbaKey", "kaiAbaMerchant",
+    "siteName", "taglineKm", "taglineEn", "telegram", "telegramChannelUrl", "telegramChannelEnabled", "messenger", "announcementKm", "announcementEn", "welcomePopup", "popularGames", "kaiBotToken", "kaiOrderBotToken", "kaiBotUsername", "kaiChatId", "kaiChannelId", "kaiRouteGames", "kaiAbaKey", "kaiAbaMerchant",
     "supportEmail", "maintenance", "coupons", "autoTopup", "topupProvider", "logoUrl", "bannerUrls", "localProducts",
     "deliveryHours", "tickerSoldBase", "tickerSoldLabel", "resellers", "resellerPrices",
     "tgBotToken", "tgBotUsername", "tgChannelId",
@@ -3839,6 +3842,18 @@ app.put("/api/admin/settings", adminAuth, (req, res) => {
   const patch = {};
   for (const k of allowed) {
     if (body[k] !== undefined) patch[k] = body[k];
+  }
+  if (patch.telegramChannelUrl !== undefined) {
+    const channel = normalizeTelegramChannel(patch.telegramChannelUrl);
+    if (!channel) {
+      return res.status(400).json({ error: "តំណ Channel ត្រូវជា https://t.me/… · Use a valid https://t.me/ channel link" });
+    }
+    patch.telegramChannelUrl = channel;
+  }
+  if (patch.telegramChannelEnabled !== undefined) {
+    if (typeof patch.telegramChannelEnabled !== "boolean") {
+      return res.status(400).json({ error: "telegramChannelEnabled must be true or false" });
+    }
   }
   if (patch.topupProvider !== undefined) {
     const v = String(patch.topupProvider || "khmer").toLowerCase();

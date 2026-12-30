@@ -10,7 +10,7 @@
   var fmt = function (t) { return t ? new Date(t).toLocaleString("en-GB", { timeZone: "Asia/Phnom_Penh", hour12: true, day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", " ·") : "—"; };
 
   function support() {
-    var a = document.querySelector('footer a[href*="t.me/"]');
+    var a = document.querySelector('footer a[href*="t.me/"]:not([data-telegram-channel])');
     return { url: (a && a.href) || "https://t.me/kairozen_support", name: a ? (a.textContent || "").trim() : "" };
   }
   var I = {

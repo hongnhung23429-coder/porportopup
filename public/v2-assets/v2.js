@@ -3,6 +3,10 @@
   "use strict";
   var page = document.body.getAttribute("data-page") || "home";
   var SUPPORT = "https://t.me/kairozen_support";
+  var CHANNEL = "https://t.me/PORPORROBUX";
+  var channelAttrs = ' href="' + CHANNEL + '" target="_blank" rel="noopener noreferrer" data-keep-href data-telegram-channel ';
+  var channelIcon = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M21.2 3.1 2.8 10.3c-1.1.4-1 1.8.1 2.2l4.5 1.5 1.8 6.1c.3.9 1.2 1.1 1.9.5l3-2.7 4.5 3.1c.9.6 1.9.2 2.1-.9L22.9 4.6c.2-1.2-.6-1.9-1.7-1.5Z\" fill=\"currentColor\"/><path d=\"m8 13.8 10.5-7.6-8.8 10.2L8 13.8Z\" fill=\"#075985\" opacity=\".45\"/></svg>";
+  var channelArrow = "<svg viewBox=\"0 0 24 24\" aria-hidden=\"true\" focusable=\"false\"><path d=\"M7 17 17 7M8 7h9v9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
   var esc = function (s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -57,6 +61,7 @@
       '<a href="/reseller-desk">' + icons.reseller + "Reseller</a>" +
       '<a href="' + SUPPORT + '" target="_blank" rel="noopener">' + icons.chat + "Live Chat</a>" +
       '<a href="/support">' + ic('<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>') + "Help Center</a>" +
+      '<a class="ppc-menu"' + channelAttrs + '>' + channelIcon + '<span><b>Channel PORPOR ROBUX</b><small data-channel-handle>@PORPORROBUX</small></span></a>' +
       '<small class="dr-h">Legal</small>' +
       '<a href="/legal/privacy">' + ic('<path d="M12 3l7 4v5c0 5-3.5 8-7 9-3.5-1-7-4-7-9V7l7-4z"/>') + "Privacy Policy</a>" +
       '<a href="/legal/terms">' + ic('<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h7"/>') + "Terms &amp; Conditions</a>" +
@@ -90,7 +95,7 @@
       "<p>Premium game top-up · Cambodia</p></div>" +
       '<div class="cols">' +
       "<div><b>Quick Links</b><a href=\"/\">Home</a><a href=\"/html/v2/orders.html\">Track Order</a><a href=\"/login\">My Account</a><a href=\"" + SUPPORT + "\" target=\"_blank\" rel=\"noopener\">Live Chat</a><a href=\"/html/v2/reseller.html\">Reseller</a></div>" +
-      "<div class=\"f-follow\"><b>Follow Us</b><a href=\"" + SUPPORT + "\" target=\"_blank\" rel=\"noopener\">Telegram</a><a href=\"/support\">Help Center</a></div>" +
+      "<div class=\"f-follow\"><b>Follow Us</b><a href=\"" + SUPPORT + "\" target=\"_blank\" rel=\"noopener\">Telegram</a>" + '<a class="ppc-footer"' + channelAttrs + '>' + channelIcon + '<span>Telegram Channel</span>' + channelArrow + '</a>' + "<a href=\"/support\">Help Center</a></div>" +
       "<div><b>Legal</b><a href=\"/legal/terms\">Terms &amp; Conditions</a><a href=\"/legal/privacy\">Privacy Policy</a><a href=\"/legal/cookies\">Cookies</a></div>" +
       "</div>" +
       '<div class="foot-bot"><span>© ' + new Date().getFullYear() + ' PORPOR TOPUP. All rights reserved.</span>' +
@@ -193,10 +198,68 @@
     document.body.appendChild(sc);
   })();
 
+  // Homepage floating Telegram channel bar.
+  (function () {
+    if (page !== "home") return;
+    var dismissKey = "porpor.telegramChannel.dismissedAt";
+    try {
+      var dismissed = Number(localStorage.getItem(dismissKey) || 0);
+      if (dismissed && Date.now() - dismissed < 24 * 60 * 60 * 1000) return;
+      if (dismissed) localStorage.removeItem(dismissKey);
+    } catch (e) {}
+
+    var plane = '<svg viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M27.3 4.4 4.5 13.1c-1.6.6-1.5 2.5.1 3l6.2 1.9 2.5 8c.4 1.2 1.6 1.4 2.5.5l3.8-3.6 5.5 4c1.1.8 2.3.3 2.6-1L29.7 6c.3-1.3-.9-2.2-2.4-1.6Z" fill="#fff"/><path d="m11.3 17.8 13.9-9.8-11.2 12.9-2.7-3.1Z" fill="#a5e4ff"/><path d="m14 20.9-1.2 5.3 3-3.1-1.8-2.2Z" fill="#55b8ee"/></svg>';
+    var arrow = '<svg class="ppcf-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var close = '<svg class="ppcf-close-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m7 7 10 10M17 7 7 17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
+
+    var box = document.createElement("aside");
+    box.id = "ppc-floating";
+    box.className = "ppcf";
+    box.setAttribute("aria-label", "Channel PORPOR ROBUX");
+    box.innerHTML =
+      '<a class="ppcf-link" ' + channelAttrs + ' aria-label="Join Channel PORPOR ROBUX on Telegram">' +
+        '<span class="ppcf-badge" aria-hidden="true">' + plane + '</span>' +
+        '<span class="ppcf-copy"><strong class="ppcf-title">ចូលរួម Channel PORPOR ROBUX</strong>' +
+        '<span class="ppcf-sub">Robux ថ្មីៗ · ប្រូម៉ូសិន · Drop ពិសេស</span></span>' +
+        '<span class="ppcf-join"><span>Join</span>' + arrow + '</span>' +
+      '</a>' +
+      '<button type="button" class="ppcf-x" aria-label="Dismiss channel for 24 hours">' + close + '</button>';
+    document.body.appendChild(box);
+
+    var entered = false;
+    function syncControls() {
+      document.body.classList.toggle("ppcf-active", entered && !box.hidden);
+      box.classList.toggle("ppcf-entered", entered);
+    }
+    window.V2.syncChannelFloating = function (enabled) {
+      box.hidden = !enabled || box.dataset.dismissed === "1";
+      syncControls();
+    };
+    box.querySelector(".ppcf-x").addEventListener("click", function () {
+      try { localStorage.setItem(dismissKey, String(Date.now())); } catch (e) {}
+      box.dataset.dismissed = "1";
+      box.hidden = true;
+      syncControls();
+    });
+    setTimeout(function () { entered = true; syncControls(); }, 1000);
+  })();
+
   fetch("/api/settings", { credentials: "same-origin", cache: "no-store" })
     .then(function (r) { return r.json(); })
     .then(function (cfg) {
       applyBranding(cfg);
+      if (cfg) {
+        var channel = typeof cfg.telegramChannelUrl === "string" ? cfg.telegramChannelUrl : CHANNEL;
+        if (!/^https:\/\/t\.me\/([A-Za-z0-9_]{4,32}|\+[A-Za-z0-9_-]{5,100})$/i.test(channel)) channel = CHANNEL;
+        var slug = channel.slice("https://t.me/".length);
+        var handle = slug.charAt(0) === "+" ? "t.me/" + slug : "@" + slug;
+        document.querySelectorAll("[data-telegram-channel]").forEach(function (a) {
+          a.setAttribute("href", channel);
+          a.hidden = cfg.telegramChannelEnabled === false;
+        });
+        document.querySelectorAll("[data-channel-handle]").forEach(function (el) { el.textContent = handle; });
+        if (window.V2.syncChannelFloating) window.V2.syncChannelFloating(cfg.telegramChannelEnabled !== false);
+      }
       if (cfg && cfg.telegram) {
         var tg = String(cfg.telegram).trim();
         if (tg && !/^https?:\/\//i.test(tg)) tg = "https://t.me/" + tg.replace(/^@/, "");
@@ -225,7 +288,7 @@
       '<button class="tgm-go" type="button">បើក Telegram</button>' +
       '<p class="tgm-err" hidden></p>' +
       '<p class="tgm-note">សូមបើកក្នុង browser ដែលអ្នកប្រើ Telegram ជាប់គណនី</p>' +
-      '<a class="tgm-help" href="' + ((document.querySelector('footer a[href*="t.me"]') || {}).href || "https://t.me/kairozen_support") + '" target="_blank" rel="noopener">មានបញ្ហា? ទាក់ទងជំនួយ</a></div>';
+      '<a class="tgm-help" href="' + ((document.querySelector('footer a[href*="t.me"]:not([data-telegram-channel])') || {}).href || "https://t.me/kairozen_support") + '" target="_blank" rel="noopener">មានបញ្ហា? ទាក់ទងជំនួយ</a></div>';
     document.body.appendChild(m);
     var close = function () { m.remove(); document.removeEventListener("keydown", onKey); };
     var onKey = function (e) { if (e.key === "Escape") close(); };

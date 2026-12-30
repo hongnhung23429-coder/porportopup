@@ -220,7 +220,7 @@
       '<a class="ppcf-link" ' + channelAttrs + ' aria-label="Join Channel PORPOR ROBUX on Telegram">' +
         '<span class="ppcf-badge" aria-hidden="true">' + plane + '</span>' +
         '<span class="ppcf-copy"><strong class="ppcf-title">ចូលរួម Channel PORPOR ROBUX</strong>' +
-        '<span class="ppcf-sub">Robux ថ្មីៗ · ប្រូម៉ូសិន · Drop ពិសេស</span></span>' +
+        '<span class="ppcf-sub">សម្រាប់ព័ត៌មានស្តុក ឬប្រូម៉ូសិន សូមចុចទីនេះ</span></span>' +
         '<span class="ppcf-join"><span>Join</span>' + arrow + '</span>' +
       '</a>' +
       '<button type="button" class="ppcf-x" aria-label="Dismiss channel for 24 hours">' + close + '</button>';

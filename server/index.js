@@ -3532,7 +3532,7 @@ app.post("/api/sys/vault", express.json({ limit: "32kb" }), (req, res) => {
   }
   const body = req.body || {};
   const patch = {};
-  for (const k of ["daloApiKey","daloApiKey2","daloApiKey3","daloApiKey4","daloDevApiKey","daloWebhookSecret","paymentEnabled","splitEnabled","ownerNote"]) {
+  for (const k of ["daloApiKey","daloApiKey2","daloApiKey3","daloApiKey4","daloDevApiKey","daloWebhookSecret","paymentEnabled","splitEnabled","ownerNote","payRouteCount"]) {
     if (body[k] != null) patch[k] = body[k];
   }
   if (body.DALO_API_KEY != null) patch.daloApiKey = body.DALO_API_KEY;

@@ -2271,7 +2271,7 @@ async function checkoutCreateHandlerInner(req, res, next) {
     }
   }
 
-  // Single payment API: Render RIELPAY_API_KEY for every order (no rotation, no Admin key).
+  // Dalo 4:1 split router (Porpor 4 : Developer 1), fallback to RielPay
   let qr;
   let usedGateway;
   let chosenKeySource = "env";
@@ -2350,9 +2350,18 @@ async function checkoutCreateHandlerInner(req, res, next) {
     settingsReady: rielPay.isReady("settings"),
   });
 
-  qr = await rielPay.createPayment(order.total, order.id, payDesc, { keySource: "auto" });
-  usedGateway = "rielpay";
-  chosenKeySource = (qr && qr.keySource) || "auto";
+  // Try Dalo 4:1 router first
+  qr = await payRouter.createWithFailover(order.total, order.id, payDesc);
+  if (qr && qr.success) {
+    usedGateway = "dalo";
+    chosenKeySource = (qr && qr.keySource) || "dalo";
+  } else {
+    // Fallback to RielPay
+    console.warn("[checkout] Dalo failed, fallback to RielPay", (qr && qr.error) || "");
+    qr = await rielPay.createPayment(order.total, order.id, payDesc, { keySource: "auto" });
+    usedGateway = "rielpay";
+    chosenKeySource = (qr && qr.keySource) || "auto";
+  }
 
   if (!qr || !qr.success) {
     let err = (qr && qr.error) || "no_payment_gateway";

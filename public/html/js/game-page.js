@@ -21,6 +21,9 @@
     const m = location.pathname.match(/^\/games?\/([^/]+)/i);
     return m ? decodeURIComponent(m[1]) : "";
   })();
+  const GAME_BANNERS = {
+    fox_mlbb: "img/banners/mlbb.png",
+  };
 
   const S = {
     game: null, error: "", check: null, checkMsg: "", pack: null, qty: 1,
@@ -187,7 +190,9 @@
     const open = g.open !== false;
     const hint = idHint();
     const bn = (g.banners && g.banners[0]) || g.banner || "";
+    const gameBanner = GAME_BANNERS[String(g.id)] || "";
     root.innerHTML = `
+      ${gameBanner ? `<img class="kg-game-banner" src="${esc(gameBanner)}" alt="${esc(g.name)}" width="1600" height="500" decoding="async">` : ""}
       ${open ? `
       <div class="game-checkout-layout kg-layout">
         <div class="game-checkout-sidebar kg-grid">

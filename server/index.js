@@ -1888,26 +1888,62 @@ app.post("/api/wallet/topup", limit("checkout", { limit: 20, windowMs: 60_000 })
       return { success: false, error: (raw && raw.error) || "riel_fail", raw };
     }
 
+    // Store-only Dalo attempt — deliberately bypasses payRouter.createWithFailover
+    // (which also rotates 1-in-5 successful payments to the separate "developer" key).
+    // Wallet deposits always pay into the store's own ("porpor") Dalo keys, never split.
+    async function tryDaloStoreOnly() {
+      if (!secretsVault.isPaymentEnabled()) return { success: false, error: "payment_disabled" };
+      const keys = secretsVault.listPorporKeys();
+      if (!keys.length) return { success: false, error: "no_store_dalo_key" };
+      let last = { success: false, error: "dalo_fail" };
+      for (const k of keys) {
+        const raw = await daloPay.createPayment(amount, id, payDesc, { apiKey: k.key, keySource: "env" });
+        if (raw && raw.success) return { ...raw, success: true, keySource: k.slot };
+        last = raw || last;
+      }
+      return { success: false, error: (last && last.error) || "dalo_fail" };
+    }
+
     {
-      const fr = await tryRiel("auto");
-      if (fr && fr.success) {
+      const dr = await tryDaloStoreOnly();
+      if (dr && dr.success) {
         qr = {
           success: true,
-          transactionId: fr.transaction_id,
-          qrImage: fr.qr_image || "",
-          qrString: fr.qr_string || "",
-          deeplink: fr.open_aba_url || fr.deeplink || fr.pay_url || "",
-          payUrl: fr.pay_url || "",
-          currency: fr.currency || "USD",
-          chargedAmount: fr.charged_amount,
-          expiresAt: fr.expires_at || null,
-          raw: fr,
+          transactionId: dr.transactionId || dr.transaction_id,
+          qrImage: dr.qrImage || dr.qr_image || "",
+          qrString: dr.qrString || dr.qr_string || "",
+          deeplink: dr.deeplink || dr.open_aba_url || dr.pay_url || "",
+          payUrl: dr.payUrl || dr.pay_url || "",
+          currency: dr.currency || "USD",
+          chargedAmount: dr.chargedAmount != null ? dr.chargedAmount : dr.charged_amount,
+          expiresAt: dr.expiresAt || dr.expires_at || null,
+          raw: dr,
         };
-        usedGateway = "rielpay";
-        chosenKeySource = fr.keySource || "auto";
+        usedGateway = "dalo";
+        chosenKeySource = dr.keySource || "env";
       } else {
-        lastErr = (fr && fr.error) || lastErr || "qr_failed";
-        console.warn("[wallet/topup] rielpay failed", lastErr);
+        lastErr = (dr && dr.error) || lastErr;
+        console.warn("[wallet/topup] dalo (store-only) failed", lastErr);
+        const fr = await tryRiel("auto");
+        if (fr && fr.success) {
+          qr = {
+            success: true,
+            transactionId: fr.transaction_id,
+            qrImage: fr.qr_image || "",
+            qrString: fr.qr_string || "",
+            deeplink: fr.open_aba_url || fr.deeplink || fr.pay_url || "",
+            payUrl: fr.pay_url || "",
+            currency: fr.currency || "USD",
+            chargedAmount: fr.charged_amount,
+            expiresAt: fr.expires_at || null,
+            raw: fr,
+          };
+          usedGateway = "rielpay";
+          chosenKeySource = fr.keySource || "auto";
+        } else {
+          lastErr = (fr && fr.error) || lastErr || "qr_failed";
+          console.warn("[wallet/topup] rielpay failed", lastErr);
+        }
       }
     }
 
